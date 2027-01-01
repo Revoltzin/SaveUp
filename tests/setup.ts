@@ -1,7 +1,4 @@
-import { config } from "dotenv";
-
-config({ path: ".env.test", override: true });
-
+import "./loadTestEnv";
 import { beforeEach, afterAll } from "vitest";
 import prisma from "../src/lib/prisma";
 

@@ -235,6 +235,15 @@ npm run dev
 
 O servidor sobe em `http://localhost:3000`. `GET /health` confirma que está no ar.
 
+### Testes
+
+```bash
+cp .env.test.example .env.test   # só na primeira vez
+npm test
+```
+
+Os testes **apagam todas as tabelas** do banco que usam. Por isso rodam em um banco próprio (`saveup_test`, criado sozinho se não existir) e são cancelados se o nome do banco não terminar em `_test`.
+
 ---
 
 ## 🗺 Roadmap
