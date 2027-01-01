@@ -33,3 +33,16 @@ export async function createCategory(token: string, overrides: Record<string, un
 
     return res.body.id as string;
 }
+
+export async function createTransaction(
+    token: string,
+    categoryId: string,
+    overrides: Record<string, unknown> = {},
+) {
+    const res = await request(app)
+        .post("/transactions")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ categoryId, amount: 100, type: "EXPENSE", date: "2026-12-10", ...overrides });
+
+    return res.body.id as string;
+}
