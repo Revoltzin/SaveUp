@@ -9,6 +9,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 
 import { createQueryClient } from "./lib/queryClient";
 import { Dashboard } from "./pages/Dashboard";
+import { GoalDetail } from "./pages/GoalDetail";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { Welcome } from "./pages/Welcome";
@@ -18,6 +19,7 @@ const router = createBrowserRouter([
     { path: "/entrar", element: <SignIn /> },
     { path: "/cadastro", element: <SignUp /> },
     { path: "/inicio", element: <Dashboard /> },
+    { path: "/metas/:id", element: <GoalDetail /> },
     { path: "*", element: <Navigate to="/" replace /> },
 ]);
 

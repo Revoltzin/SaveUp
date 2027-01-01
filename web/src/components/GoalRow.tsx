@@ -1,9 +1,8 @@
-import { percent, type Goal } from "../lib/goals";
+import { Link } from "react-router";
+
+import { formatDeadline, percent, type Goal } from "../lib/goals";
 import { formatMoney } from "../lib/money";
 import { secondaryButton } from "./buttonStyles";
-
-// O prazo é um dia, sem horário: lido em UTC para não mudar com o fuso.
-const day = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC" });
 
 export function GoalRow({ goal, onContribute }: { goal: Goal; onContribute: () => void }) {
     const progress = percent(goal.saved, goal.target);
@@ -12,10 +11,15 @@ export function GoalRow({ goal, onContribute }: { goal: Goal; onContribute: () =
     return (
         <li className="grid gap-x-12 gap-y-5 border-t border-paper/20 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
             <div>
-                <h3 className="font-display text-2xl leading-tight wrap-break-word">{goal.name}</h3>
-                <p className="mt-1 text-paper/75">
-                    {goal.deadline ? `Até ${day.format(new Date(goal.deadline))}` : "Sem prazo"}
-                </p>
+                <h3 className="font-display text-2xl leading-tight wrap-break-word">
+                    <Link
+                        to={`/metas/${goal.id}`}
+                        className="underline decoration-paper/30 decoration-1 underline-offset-6 transition-colors hover:text-green-line hover:decoration-green-line"
+                    >
+                        {goal.name}
+                    </Link>
+                </h3>
+                <p className="mt-1 text-paper/75">{formatDeadline(goal.deadline)}</p>
             </div>
             <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">

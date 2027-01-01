@@ -26,12 +26,20 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return data as T;
 }
 
-export function post<T>(path: string, body: unknown = {}) {
+function send<T>(method: string, path: string, body: unknown) {
     return request<T>(path, {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
     });
+}
+
+export function post<T>(path: string, body: unknown = {}) {
+    return send<T>("POST", path, body);
+}
+
+export function patch<T>(path: string, body: unknown) {
+    return send<T>("PATCH", path, body);
 }
 
 /** Mensagem para falhas que não pertencem a um campo específico. */

@@ -2,16 +2,23 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { generalErrorMessage } from "../lib/api";
-import { addContribution, createGoal, type Goal } from "../lib/goals";
+import {
+    addContribution,
+    createGoal,
+    deleteGoal,
+    updateGoal,
+    type Goal,
+    type GoalInput,
+} from "../lib/goals";
 import { formatMoney } from "../lib/money";
-import { primaryButton, secondaryButton } from "./buttonStyles";
+import { dangerButton, primaryButton, secondaryButton } from "./buttonStyles";
 import { Dialog } from "./Dialog";
 import { MoneyField } from "./MoneyField";
 import { TextField } from "./TextField";
 
 interface DialogActions {
     onClose: () => void;
-    /** Recebe a confirmação que o painel mostra. */
+    /** Recebe a confirmação que a página mostra. */
     onDone: (message: string) => void;
 }
 
@@ -21,18 +28,22 @@ function tomorrow() {
     return new Intl.DateTimeFormat("en-CA").format(date);
 }
 
-export function CreateGoalDialog({ onClose, onDone }: DialogActions) {
+/** Sem `goal`, cria uma meta nova; com ela, edita. */
+export function GoalFormDialog({ goal, onClose, onDone }: DialogActions & { goal?: Goal }) {
     const queryClient = useQueryClient();
-    const [name, setName] = useState("");
-    const [target, setTarget] = useState(0);
-    const [deadline, setDeadline] = useState("");
+    const [name, setName] = useState(goal?.name ?? "");
+    const [target, setTarget] = useState(goal?.target ?? 0);
+    const [deadline, setDeadline] = useState(goal?.deadline ?? "");
     const [errors, setErrors] = useState<{ name?: string; target?: string; deadline?: string }>({});
 
+    // Um prazo que já passou pode continuar como está ao editar o resto.
+    const keptDeadline = deadline !== "" && deadline === goal?.deadline;
+
     const mutation = useMutation({
-        mutationFn: createGoal,
+        mutationFn: (input: GoalInput) => (goal ? updateGoal(goal.id, input) : createGoal(input)),
         onSuccess: async (_goal, input) => {
             await queryClient.invalidateQueries({ queryKey: ["goals"] });
-            onDone(`Meta “${input.name}” criada.`);
+            onDone(goal ? "Alterações salvas." : `Meta “${input.name}” criada.`);
         },
     });
 
@@ -41,7 +52,8 @@ export function CreateGoalDialog({ onClose, onDone }: DialogActions) {
         if (mutation.isPending) return;
 
         const invalidDate =
-            !event.currentTarget.checkValidity() || (deadline !== "" && deadline < tomorrow());
+            !event.currentTarget.checkValidity() ||
+            (deadline !== "" && !keptDeadline && deadline < tomorrow());
         const found = {
             ...(name.trim().length < 2 && { name: "Dê um nome com pelo menos 2 letras." }),
             ...(!target && { target: "Informe quanto você quer guardar." }),
@@ -54,7 +66,7 @@ export function CreateGoalDialog({ onClose, onDone }: DialogActions) {
     }
 
     return (
-        <Dialog title="Nova meta" onClose={onClose}>
+        <Dialog title={goal ? "Editar meta" : "Nova meta"} onClose={onClose}>
             <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
                 <TextField
                     label="Nome da meta"
@@ -80,7 +92,7 @@ export function CreateGoalDialog({ onClose, onDone }: DialogActions) {
                 <TextField
                     label="Prazo (opcional)"
                     type="date"
-                    min={tomorrow()}
+                    min={keptDeadline ? undefined : tomorrow()}
                     value={deadline}
                     onChange={(event) => {
                         setDeadline(event.target.value);
@@ -91,8 +103,8 @@ export function CreateGoalDialog({ onClose, onDone }: DialogActions) {
                 <DialogFooter
                     error={mutation.error}
                     pending={mutation.isPending}
-                    label="Criar meta"
-                    pendingLabel="Criando…"
+                    label={goal ? "Salvar alterações" : "Criar meta"}
+                    pendingLabel={goal ? "Salvando…" : "Criando…"}
                     onClose={onClose}
                 />
             </form>
@@ -154,7 +166,49 @@ export function ContributionDialog({ goal, onClose, onDone }: DialogActions & { 
     );
 }
 
+export function DeleteGoalDialog({ goal, onClose, onDone }: DialogActions & { goal: Goal }) {
+    const queryClient = useQueryClient();
+
+    const mutation = useMutation({
+        mutationFn: () => deleteGoal(goal.id),
+        onSuccess: () => {
+            onDone(`Meta “${goal.name}” excluída.`);
+            queryClient.removeQueries({ queryKey: ["goals", goal.id] });
+            return queryClient.invalidateQueries({ queryKey: ["goals"], exact: true });
+        },
+    });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        if (!mutation.isPending) mutation.mutate();
+    }
+
+    return (
+        <Dialog
+            title={`Excluir “${goal.name}”?`}
+            description={
+                goal.saved > 0
+                    ? `O histórico de ${formatMoney(goal.saved)} em aportes também será apagado. Não dá para desfazer.`
+                    : "Não dá para desfazer."
+            }
+            onClose={onClose}
+        >
+            <form onSubmit={submit} className="mt-6 flex flex-col gap-5">
+                <DialogFooter
+                    danger
+                    error={mutation.error}
+                    pending={mutation.isPending}
+                    label="Excluir meta"
+                    pendingLabel="Excluindo…"
+                    onClose={onClose}
+                />
+            </form>
+        </Dialog>
+    );
+}
+
 interface DialogFooterProps {
+    danger?: boolean;
     error: unknown;
     pending: boolean;
     label: string;
@@ -162,7 +216,7 @@ interface DialogFooterProps {
     onClose: () => void;
 }
 
-function DialogFooter({ error, pending, label, pendingLabel, onClose }: DialogFooterProps) {
+function DialogFooter({ danger, error, pending, label, pendingLabel, onClose }: DialogFooterProps) {
     return (
         <>
             {error != null && (
@@ -171,10 +225,19 @@ function DialogFooter({ error, pending, label, pendingLabel, onClose }: DialogFo
                 </p>
             )}
             <div className="mt-2 flex flex-col gap-3 sm:flex-row-reverse">
-                <button type="submit" disabled={pending} className={`${primaryButton} flex-1`}>
+                <button
+                    type="submit"
+                    disabled={pending}
+                    className={`${danger ? dangerButton : primaryButton} flex-1`}
+                >
                     {pending ? pendingLabel : label}
                 </button>
-                <button type="button" onClick={onClose} className={secondaryButton}>
+                <button
+                    type="button"
+                    data-initial-focus={danger}
+                    onClick={onClose}
+                    className={secondaryButton}
+                >
                     Cancelar
                 </button>
             </div>

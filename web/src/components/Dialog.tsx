@@ -15,6 +15,8 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
     useEffect(() => {
         const dialog = ref.current;
         dialog?.showModal();
+        // Sem essa marca, o navegador foca o primeiro campo ou botão.
+        dialog?.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
         return () => dialog?.close();
     }, []);
 

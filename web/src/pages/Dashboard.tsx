@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 
-import { primaryButton, secondaryButton } from "../components/buttonStyles";
-import { ContributionDialog, CreateGoalDialog } from "../components/GoalDialogs";
+import { primaryButton } from "../components/buttonStyles";
+import { ContributionDialog, GoalFormDialog } from "../components/GoalDialogs";
 import { GoalRow } from "../components/GoalRow";
+import { LoadError, Notice } from "../components/feedback";
+import { ProgressSeal } from "../components/ProgressSeal";
 import { Rosette } from "../components/Rosette";
-import { generalErrorMessage } from "../lib/api";
 import { getCurrentUser, logoutUser } from "../lib/auth";
 import { listGoals, percent, type Goal } from "../lib/goals";
 import { formatMoney } from "../lib/money";
@@ -18,7 +19,14 @@ export function Dashboard() {
     const goals = useQuery({ queryKey: ["goals"], queryFn: listGoals });
 
     const [dialog, setDialog] = useState<"create" | Goal>();
-    const [notice, setNotice] = useState("");
+    // Confirmação vinda de outra página, como a exclusão de uma meta.
+    const incomingNotice: string | undefined = useLocation().state?.notice;
+    const [notice, setNotice] = useState(incomingNotice ?? "");
+
+    useEffect(() => {
+        // Sai do histórico para não reaparecer ao recarregar.
+        if (incomingNotice) navigate(".", { replace: true, state: null });
+    }, [incomingNotice, navigate]);
 
     const logout = useMutation({
         mutationFn: logoutUser,
@@ -57,18 +65,7 @@ export function Dashboard() {
                 </header>
 
                 <main>
-                    {error && (
-                        <div role="alert" className="py-10">
-                            <p className="text-alert">{generalErrorMessage(error)}</p>
-                            <button
-                                type="button"
-                                onClick={() => window.location.reload()}
-                                className={`${secondaryButton} mt-5`}
-                            >
-                                Tentar de novo
-                            </button>
-                        </div>
-                    )}
+                    {error && <LoadError error={error} />}
                     {goals.data?.length === 0 && <NoGoals onCreate={() => openDialog("create")} />}
                     {goals.data && goals.data.length > 0 && (
                         <>
@@ -98,16 +95,11 @@ export function Dashboard() {
                             </section>
                         </>
                     )}
-                    {/* Fica preso à base da janela enquanto o fim da lista não aparece. */}
-                    <div role="status" className="sticky bottom-0 bg-green-deep text-green-line">
-                        {notice && <p className="border-t border-paper/20 py-5">{notice}</p>}
-                    </div>
+                    <Notice message={notice} />
                 </main>
             </div>
 
-            {dialog === "create" && (
-                <CreateGoalDialog onClose={closeDialog} onDone={finishDialog} />
-            )}
+            {dialog === "create" && <GoalFormDialog onClose={closeDialog} onDone={finishDialog} />}
             {typeof dialog === "object" && (
                 <ContributionDialog goal={dialog} onClose={closeDialog} onDone={finishDialog} />
             )}
@@ -137,27 +129,8 @@ function Summary({ goals }: { goals: Goal[] }) {
                         : `Suas ${goals.length} metas somam ${formatMoney(target)}.`}
                 </p>
             </div>
-            <ProgressSeal progress={progress} />
+            <ProgressSeal progress={progress} label="do total das metas" />
         </section>
-    );
-}
-
-/** A roseta vai sendo gravada, em sentido horário, conforme as metas avançam. */
-function ProgressSeal({ progress }: { progress: number }) {
-    const mask = `conic-gradient(#000 ${progress}%, transparent ${progress}%)`;
-
-    return (
-        <div
-            role="img"
-            aria-label={`${progress}% do total das metas`}
-            className="relative mx-auto size-72 text-green-line lg:size-96"
-        >
-            <Rosette label="" className="absolute inset-0 opacity-25" />
-            <Rosette label="" className="absolute inset-0" style={{ maskImage: mask }} />
-            <span className="absolute inset-0 grid place-items-center font-display text-2xl text-paper lg:text-4xl">
-                {progress}%
-            </span>
-        </div>
     );
 }
 
