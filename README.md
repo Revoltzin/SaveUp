@@ -88,7 +88,9 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | Método | Rota | Descrição |
 |---|---|---|
 | `POST` | `/auth/register` | Cria uma conta |
-| `POST` | `/auth/login` | Autentica e retorna um JWT |
+| `POST` | `/auth/login` | Autentica, abre a sessão (cookie) e retorna um JWT |
+| `GET` | `/auth/google` | Inicia o login com Google (abrir no navegador) |
+| `POST` | `/auth/logout` | Encerra a sessão do navegador |
 
 ### Usuário (autenticado)
 
@@ -129,7 +131,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` | `/agent/chat` | Conversa com o assistente financeiro |
 | `POST` | `/mcp` | Servidor MCP (Streamable HTTP) para clientes externos |
 
-Todas as rotas autenticadas exigem o header `Authorization: Bearer <token>`, obtido via `/auth/login`.
+Todas as rotas autenticadas aceitam o cookie de sessão (usado pelo site) ou o header `Authorization: Bearer <token>`, obtido via `/auth/login`.
 
 ---
 
@@ -207,6 +209,11 @@ NODE_ENV=development
 # ant auth login   # ou defina ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ANTHROPIC_API_KEY="sua-chave"
 AGENT_MODEL=claude-opus-5-6
+# Login com Google (opcional). URI de redirecionamento no Google Cloud:
+# http://localhost:5173/api/auth/google/callback
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+WEB_URL=http://localhost:5173
 
 # 4. Gere o Prisma Client e rode as migrations
 npx prisma generate

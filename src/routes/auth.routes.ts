@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { register, login } from "../controllers/auth.controller";
+import { register, login, logout } from "../controllers/auth.controller";
+import { googleCallback, googleStart } from "../controllers/google.controller";
 import rateLimiterAuth from "../middlewares/rateLimiterAuth";
 
 const authRoutes = Router();
@@ -94,5 +95,32 @@ authRoutes.post("/register", rateLimiterAuth, register);
  *               $ref: '#/components/schemas/Error'
  */
 authRoutes.post("/login", rateLimiterAuth, login);
+
+/**
+ * @openapi
+ * /auth/logout:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Encerra a sessão do navegador (remove o cookie)
+ *     security: []
+ *     responses:
+ *       204:
+ *         description: Sessão encerrada
+ */
+authRoutes.post("/logout", logout);
+
+/**
+ * @openapi
+ * /auth/google:
+ *   get:
+ *     tags: [Auth]
+ *     summary: Inicia o login com Google (abrir no navegador)
+ *     security: []
+ *     responses:
+ *       302:
+ *         description: Redireciona para o Google
+ */
+authRoutes.get("/google", googleStart);
+authRoutes.get("/google/callback", googleCallback);
 
 export default authRoutes;

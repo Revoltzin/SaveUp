@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* Telas largas e altas o bastante para o selo grande sem empurrar o formulário. */
+@custom-variant roomy (@media (min-width: 40rem) and (min-height: 960px));
+
+@theme {
+    --color-green-deep: #10291f;
+    --color-green-mid: #1f4a38;
+    --color-green-line: #9dbcaa;
+    --color-paper: #fafbf8;
+    --color-ink: #0d110f;
+    --color-alert: #f3b9a6;
+
+    --font-display: "Libre Caslon Display", "Libre Caslon Text", Georgia, serif;
+    --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+}
+
+@layer base {
+    body {
+        background: var(--color-green-deep);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+        background: var(--color-green-line);
+        color: var(--color-ink);
+    }
+
+    /* Mantém o verde quando o navegador preenche os campos sozinho. */
+    input:autofill {
+        -webkit-text-fill-color: var(--color-paper);
+        caret-color: var(--color-paper);
+        box-shadow: inset 0 0 0 4rem var(--color-green-deep);
+    }
+
+    :focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 4px;
+    }
+}
