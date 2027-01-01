@@ -16,7 +16,12 @@ interface UpdateSavingsGoalInput {
     status?: GoalStatus | undefined;
 }
 
-export async function createSavingsGoal({ userId, name, targetAmount, deadline }: CreateSavingsGoalInput) {
+export async function createSavingsGoal({
+    userId,
+    name,
+    targetAmount,
+    deadline,
+}: CreateSavingsGoalInput) {
     return prisma.savingsGoal.create({
         data: { userId, name, targetAmount, deadline: deadline ?? null },
     });
@@ -56,5 +61,9 @@ export async function updateSavingsGoal(id: string, userId: string, data: Update
 export async function deleteSavingsGoal(id: string, userId: string) {
     await getSavingsGoalById(id, userId);
 
-    await prisma.savingsGoal.delete({ where: { id } });
+    // Os aportes pertencem à meta: saem juntos, ou nada é apagado.
+    await prisma.$transaction([
+        prisma.contribution.deleteMany({ where: { goalId: id } }),
+        prisma.savingsGoal.delete({ where: { id } }),
+    ]);
 }
