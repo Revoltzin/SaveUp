@@ -7,6 +7,7 @@ import { getCurrentUser, logoutUser } from "../lib/auth";
 const LINKS = [
     { to: "/inicio", label: "Metas", section: /^\/(inicio|metas)/ },
     { to: "/movimentacoes", label: "Movimentações", section: /^\/movimentacoes/ },
+    { to: "/orcamentos", label: "Orçamentos", section: /^\/orcamentos/ },
 ];
 
 export function AppHeader() {
@@ -25,8 +26,8 @@ export function AppHeader() {
 
     return (
         <header className="py-6">
-            <div className="flex items-center justify-between gap-6">
-                <nav aria-label="Principal" className="-ml-3 flex">
+            <div className="flex items-center justify-between gap-2 max-sm:text-sm sm:gap-6">
+                <nav aria-label="Principal" className="-ml-1.5 flex sm:-ml-3">
                     {LINKS.map(({ to, label, section }) => {
                         const current = section.test(pathname);
                         return (
@@ -34,7 +35,7 @@ export function AppHeader() {
                                 key={to}
                                 to={to}
                                 aria-current={current ? "page" : undefined}
-                                className={`px-3 py-2 font-medium underline-offset-8 transition-colors hover:text-green-line ${
+                                className={`px-1.5 py-3 font-medium underline-offset-8 transition-colors sm:px-3 sm:py-2 hover:text-green-line ${
                                     current ? "underline" : "text-paper/75"
                                 }`}
                             >
@@ -49,7 +50,7 @@ export function AppHeader() {
                         type="button"
                         onClick={() => logout.mutate()}
                         disabled={logout.isPending}
-                        className="-mr-3 px-3 py-2 font-medium transition-colors hover:text-green-line"
+                        className="-mr-1.5 px-1.5 py-3 sm:-mr-3 sm:px-3 sm:py-2 font-medium transition-colors hover:text-green-line"
                     >
                         Sair
                     </button>

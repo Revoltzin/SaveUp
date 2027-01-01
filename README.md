@@ -64,7 +64,7 @@ Pendências conhecidas (não bloqueantes, registradas para correção futura): h
 
 ## 🗂 Modelo de dados
 
-O schema completo já contempla o domínio financeiro do app, mas **nem todo model tem endpoints expostos ainda** (marcado abaixo):
+Todos os models do domínio financeiro têm endpoints expostos:
 
 | Model | Status da API | Descrição |
 |---|---|---|
@@ -73,7 +73,7 @@ O schema completo já contempla o domínio financeiro do app, mas **nem todo mod
 | `Contribution` | ✅ Exposto | Aporte feito em direção a uma meta |
 | `Category` | ✅ Exposto | Categoria de transação (receita/despesa) |
 | `Transaction` | ✅ Exposto | Lançamento financeiro |
-| `Budget` | 🔲 Só no schema | Orçamento por categoria/período |
+| `Budget` | ✅ Exposto | Limite mensal de gastos por categoria (o schema também prevê semanal e anual) |
 
 Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de arredondamento em dinheiro. O valor atual guardado numa meta (`currentAmount`) não é uma coluna armazenada: é calculado dinamicamente somando os aportes (`Contribution`) daquela meta.
 
@@ -125,6 +125,13 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `GET` `PATCH` `DELETE` | `/categories/:id` | Detalha / atualiza / remove uma categoria |
 | `POST` `GET` | `/transactions` | Registra / lista transações |
 | `GET` `PATCH` `DELETE` | `/transactions/:id` | Detalha / atualiza / remove uma transação |
+
+### Orçamentos — `Budget` (autenticado)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/budgets` | Lista os limites mensais |
+| `PUT` `DELETE` | `/budgets/:categoryId` | Define / remove o limite mensal de uma categoria de despesa |
 
 ### IA (autenticado)
 
@@ -234,7 +241,7 @@ O servidor sobe em `http://localhost:3000`. `GET /health` confirma que está no 
 - [x] **Fase 0** — Setup do projeto (Express, Prisma, Postgres, TypeScript)
 - [x] **Fase 1** — Autenticação (registro, login, JWT, rota protegida)
 - [x] **Fase 2** — CRUD do domínio principal (`SavingsGoal` e `Contribution`), com auditoria de segurança e testes manuais completos
-- [ ] **Fase 3** — CRUD de `Transaction` e `Category` (prontos) e `Budget` (pendente)
+- [x] **Fase 3** — CRUD de `Transaction` e `Category`, e limites mensais (`Budget`)
 - [ ] **Fase 4** — Camada de gamificação (a peça central da proposta do app)
 - [x] **Fase 5** — Testes automatizados (Vitest + Supertest, banco de teste isolado, cobrindo auth, autorização/IDOR e CRUD completo)
 - [x] **Fase 6a** — Documentação de API formal (Swagger/OpenAPI, disponível em `/docs`)

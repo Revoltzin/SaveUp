@@ -42,6 +42,10 @@ export function patch<T>(path: string, body: unknown) {
     return send<T>("PATCH", path, body);
 }
 
+export function put<T>(path: string, body: unknown) {
+    return send<T>("PUT", path, body);
+}
+
 /** Mensagem para falhas que não pertencem a um campo específico. */
 export function generalErrorMessage(error: unknown): string {
     if (error instanceof ApiError && error.status === 429) {

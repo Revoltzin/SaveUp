@@ -79,6 +79,17 @@ const swaggerSpec = swaggerJSDoc({
                         createdAt: { type: "string", format: "date-time" },
                     },
                 },
+                Budget: {
+                    type: "object",
+                    properties: {
+                        id: { type: "string", format: "uuid" },
+                        userId: { type: "string", format: "uuid" },
+                        categoryId: { type: "string", format: "uuid" },
+                        amount: { type: "string", example: "800" },
+                        period: { type: "string", enum: ["MONTHLY"] },
+                        createdAt: { type: "string", format: "date-time" },
+                    },
+                },
                 Error: {
                     type: "object",
                     properties: {

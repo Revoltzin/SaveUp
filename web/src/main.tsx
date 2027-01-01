@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 
 import { createQueryClient } from "./lib/queryClient";
+import { Budgets } from "./pages/Budgets";
 import { Dashboard } from "./pages/Dashboard";
 import { GoalDetail } from "./pages/GoalDetail";
 import { SignIn } from "./pages/SignIn";
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
     { path: "/inicio", element: <Dashboard /> },
     { path: "/metas/:id", element: <GoalDetail /> },
     { path: "/movimentacoes", element: <Transactions /> },
+    { path: "/orcamentos", element: <Budgets /> },
     { path: "*", element: <Navigate to="/" replace /> },
 ]);
 
