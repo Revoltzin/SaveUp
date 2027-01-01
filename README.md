@@ -55,10 +55,10 @@ Segurança foi tratada como requisito desde o início, não como reboco:
 - **JWT** assinado com segredo forte, expiração de 1h, payload mínimo (`{ sub: userId }`)
 - **Validação de entrada** via Zod em todo endpoint que recebe body — bloqueia mass assignment por padrão
 - **Proteção contra IDOR**: todo recurso (`SavingsGoal`, `Contribution`) valida posse do usuário antes de qualquer leitura/escrita. Tentar acessar um recurso de outro usuário retorna `404` genérico — nunca revela que o recurso existe
-- **Rate limiting** em duas camadas: limite generoso global (100 req/15min) e limite restrito nas rotas de autenticação (10 req/15min), mitigando brute-force e credential stuffing
+- **Rate limiting** em duas camadas: limite generoso global (600 req/15min) e limite restrito nas rotas de autenticação (10 req/15min), mitigando brute-force e credential stuffing
 - **Auditoria manual de autorização** já realizada e documentada, cobrindo todos os endpoints existentes
 
-Pendências conhecidas (não bloqueantes, registradas para correção futura): headers de segurança via `helmet`, tratamento correto de payload muito grande (`413`), e configuração de `trust proxy` antes de qualquer deploy atrás de proxy reverso.
+- **Cabeçalhos de segurança** via `helmet`, com uma CSP que só aceita código, estilos e fontes do próprio site
 
 ---
 
@@ -246,6 +246,30 @@ Os testes **apagam todas as tabelas** do banco que usam. Por isso rodam em um ba
 
 ---
 
+## 🚢 Produção
+
+Em produção, um único servidor entrega o site e a API (em `/api`), no mesmo endereço. O Swagger não é publicado.
+
+```bash
+docker build -t saveup .
+```
+
+A imagem aplica as migrations pendentes ao iniciar. Variáveis da hospedagem:
+
+| Variável | Valor |
+|---|---|
+| `DATABASE_URL` | Conexão com o Postgres de produção |
+| `JWT_SECRET` | Valor aleatório, com pelo menos 32 caracteres e diferente do de desenvolvimento |
+| `WEB_URL` | Endereço público do site, como `https://saveup.exemplo.com` |
+| `TRUST_PROXY` | Quantos proxies ficam na frente do servidor (em geral, `1`) |
+| `PORT` | Porta HTTP (padrão `3000`); muitas hospedagens definem sozinhas |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcionais. Cadastre no Google o redirecionamento `<WEB_URL>/api/auth/google/callback` |
+| `ANTHROPIC_API_KEY` | Opcional, para o assistente de IA |
+
+`GET /health` serve para a hospedagem verificar se o servidor está no ar.
+
+---
+
 ## 🗺 Roadmap
 
 - [x] **Fase 0** — Setup do projeto (Express, Prisma, Postgres, TypeScript)
@@ -255,7 +279,7 @@ Os testes **apagam todas as tabelas** do banco que usam. Por isso rodam em um ba
 - [ ] **Fase 4** — Camada de gamificação (a peça central da proposta do app): sequência de meses e marcos das metas prontos
 - [x] **Fase 5** — Testes automatizados (Vitest + Supertest, banco de teste isolado, cobrindo auth, autorização/IDOR e CRUD completo)
 - [x] **Fase 6a** — Documentação de API formal (Swagger/OpenAPI, disponível em `/docs`)
-- [ ] **Fase 6b** — Preparação para deploy (Dockerfile da aplicação, CI, hospedagem)
+- [ ] **Fase 6b** — Deploy: Dockerfile e CI prontos, falta a hospedagem
 - [x] **Fase 7** — Agente de IA e servidor MCP
 - [ ] **Futuro** — Login OAuth no servidor MCP, para conectar clientes externos sem colar o JWT
 - [ ] **Futuro** — Aplicativo mobile (frontend)
