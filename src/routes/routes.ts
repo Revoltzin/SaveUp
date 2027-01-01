@@ -5,6 +5,7 @@ import savingsGoalRoutes from "./savingsGoal.routes";
 import categoryRoutes from "./category.routes";
 import transactionRoutes from "./transaction.routes";
 import budgetRoutes from "./budget.routes";
+import streakRoutes from "./streak.routes";
 import mcpRoutes from "./mcp.routes";
 import agentRoutes from "./agent.routes";
 
@@ -16,6 +17,7 @@ routes.use("/goals", savingsGoalRoutes);
 routes.use("/categories", categoryRoutes);
 routes.use("/transactions", transactionRoutes);
 routes.use("/budgets", budgetRoutes);
+routes.use("/streak", streakRoutes);
 routes.use("/mcp", mcpRoutes);
 routes.use("/agent", agentRoutes);
 

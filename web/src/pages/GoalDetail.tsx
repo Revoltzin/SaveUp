@@ -11,6 +11,7 @@ import {
     DeleteGoalDialog,
     GoalFormDialog,
 } from "../components/GoalDialogs";
+import { Milestones } from "../components/Milestones";
 import { ProgressSeal } from "../components/ProgressSeal";
 import { ApiError } from "../lib/api";
 import {
@@ -22,6 +23,7 @@ import {
     type Contribution,
     type Goal,
 } from "../lib/goals";
+import { milestonesOf } from "../lib/milestones";
 import { formatMoney } from "../lib/money";
 
 type DialogState = "contribute" | "edit" | "delete" | Contribution;
@@ -77,6 +79,9 @@ export function GoalDetail() {
                     {goal.data && contributions.data && !notFound && (
                         <>
                             <GoalHeader goal={goal.data} onAction={openDialog} />
+                            <Milestones
+                                milestones={milestonesOf(goal.data.target, contributions.data)}
+                            />
                             <History contributions={contributions.data} onRemove={openDialog} />
                         </>
                     )}
@@ -171,7 +176,7 @@ interface HistoryProps {
 
 function History({ contributions, onRemove }: HistoryProps) {
     return (
-        <section aria-labelledby="historico" className="mt-14">
+        <section aria-labelledby="historico" className="mt-16">
             <h2 id="historico" className="pb-7 font-display text-4xl">
                 Histórico de aportes
             </h2>

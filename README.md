@@ -115,6 +115,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` | `/goals/:id/contributions` | Registra um aporte na meta |
 | `GET` | `/goals/:id/contributions` | Lista os aportes da meta |
 | `DELETE` | `/goals/:id/contributions/:contributionId` | Remove um aporte |
+| `GET` | `/streak` | Meses seguidos guardando, recorde e meses com aporte (aceita `?timeZone=`) |
 
 ### Categorias e transações (autenticado)
 
@@ -242,7 +243,7 @@ O servidor sobe em `http://localhost:3000`. `GET /health` confirma que está no 
 - [x] **Fase 1** — Autenticação (registro, login, JWT, rota protegida)
 - [x] **Fase 2** — CRUD do domínio principal (`SavingsGoal` e `Contribution`), com auditoria de segurança e testes manuais completos
 - [x] **Fase 3** — CRUD de `Transaction` e `Category`, e limites mensais (`Budget`)
-- [ ] **Fase 4** — Camada de gamificação (a peça central da proposta do app)
+- [ ] **Fase 4** — Camada de gamificação (a peça central da proposta do app): sequência de meses e marcos das metas prontos
 - [x] **Fase 5** — Testes automatizados (Vitest + Supertest, banco de teste isolado, cobrindo auth, autorização/IDOR e CRUD completo)
 - [x] **Fase 6a** — Documentação de API formal (Swagger/OpenAPI, disponível em `/docs`)
 - [ ] **Fase 6b** — Preparação para deploy (Dockerfile da aplicação, CI, hospedagem)

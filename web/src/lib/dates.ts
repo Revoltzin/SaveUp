@@ -30,6 +30,13 @@ export function formatMonth(month: string) {
     return capitalize(monthName.format(new Date(`${month}-01`)));
 }
 
+const monthOnly = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
+
+/** Só o nome, em minúsculas: "janeiro". */
+export function formatMonthName(month: string) {
+    return monthOnly.format(new Date(`${month}-01`));
+}
+
 export function formatDay(day: string) {
     return capitalize(weekday.format(new Date(day)));
 }

@@ -90,6 +90,16 @@ const swaggerSpec = swaggerJSDoc({
                         createdAt: { type: "string", format: "date-time" },
                     },
                 },
+                Streak: {
+                    type: "object",
+                    properties: {
+                        current: { type: "integer", example: 3 },
+                        best: { type: "integer", example: 5 },
+                        savedThisMonth: { type: "boolean" },
+                        thisMonth: { type: "string", example: "2027-01" },
+                        months: { type: "array", items: { type: "string", example: "2026-12" } },
+                    },
+                },
                 Error: {
                     type: "object",
                     properties: {

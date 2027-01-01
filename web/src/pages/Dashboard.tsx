@@ -9,12 +9,16 @@ import { GoalRow } from "../components/GoalRow";
 import { LoadError, Notice } from "../components/feedback";
 import { ProgressSeal } from "../components/ProgressSeal";
 import { Rosette } from "../components/Rosette";
+import { StreakSummary } from "../components/StreakSummary";
 import { listGoals, percent, type Goal } from "../lib/goals";
 import { formatMoney } from "../lib/money";
+import { getStreak } from "../lib/streak";
 
 export function Dashboard() {
     const navigate = useNavigate();
     const goals = useQuery({ queryKey: ["goals"], queryFn: listGoals });
+    // Se falhar, o painel aparece sem a sequência.
+    const streak = useQuery({ queryKey: ["goals", "streak"], queryFn: getStreak });
 
     const [dialog, setDialog] = useState<"create" | Goal>();
     // Confirmação vinda de outra página, como a exclusão de uma meta.
@@ -47,6 +51,7 @@ export function Dashboard() {
                     {goals.data && goals.data.length > 0 && (
                         <>
                             <Summary goals={goals.data} />
+                            {streak.data && <StreakSummary streak={streak.data} />}
                             <section aria-labelledby="metas" className="mt-14">
                                 <div className="flex flex-wrap items-center justify-between gap-4 pb-7">
                                     <h2 id="metas" className="font-display text-4xl">

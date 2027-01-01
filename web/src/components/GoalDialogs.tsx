@@ -12,6 +12,7 @@ import {
     type Goal,
     type GoalInput,
 } from "../lib/goals";
+import { milestoneReached } from "../lib/milestones";
 import { formatMoney } from "../lib/money";
 import { Dialog } from "./Dialog";
 import { ConfirmDeleteDialog, DialogFooter, type DialogActions } from "./dialogParts";
@@ -118,7 +119,15 @@ export function ContributionDialog({ goal, onClose, onDone }: DialogActions & { 
         mutationFn: addContribution,
         onSuccess: async (_contribution, input) => {
             await queryClient.invalidateQueries({ queryKey: ["goals"] });
-            onDone(`Aporte de ${formatMoney(input.amount)} registrado em “${goal.name}”.`);
+            const milestone = milestoneReached(goal, input.amount);
+            const message = `Aporte de ${formatMoney(input.amount)} registrado em “${goal.name}”.`;
+            onDone(
+                milestone === undefined
+                    ? message
+                    : milestone === 100
+                      ? `${message} Meta alcançada.`
+                      : `${message} Você chegou a ${milestone}% da meta.`,
+            );
         },
     });
 
@@ -170,7 +179,10 @@ export function DeleteGoalDialog({ goal, onClose, onDone }: DialogActions & { go
         onSuccess: () => {
             onDone(`Meta “${goal.name}” excluída.`);
             queryClient.removeQueries({ queryKey: ["goals", goal.id] });
-            return queryClient.invalidateQueries({ queryKey: ["goals"], exact: true });
+            return Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["goals"], exact: true }),
+                queryClient.invalidateQueries({ queryKey: ["goals", "streak"] }),
+            ]);
         },
     });
 
