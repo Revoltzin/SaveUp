@@ -6,6 +6,7 @@ interface Env {
     PORT: number;
     DOCS_PORT: number;
     NODE_ENV: string;
+    AGENT_MODEL: string;
 }
 
 function getEnvVar(key: string): string {
@@ -25,6 +26,7 @@ const env: Env = {
     PORT: Number(process.env.PORT) || 3000,
     DOCS_PORT: Number(process.env.DOCS_PORT) || 3001,
     NODE_ENV: process.env.NODE_ENV ?? "development",
+    AGENT_MODEL: process.env.AGENT_MODEL || "claude-opus-5-6",
 };
 
 export default env;
