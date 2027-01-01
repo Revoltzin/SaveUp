@@ -5,7 +5,8 @@ import { AuthLayout } from "../components/AuthLayout";
 import { primaryButton } from "../components/buttonStyles";
 import { SocialLogin } from "../components/SocialLogin";
 import { TextField } from "../components/TextField";
-import { ApiError, emailError, generalErrorMessage, loginUser } from "../lib/auth";
+import { ApiError, generalErrorMessage } from "../lib/api";
+import { emailError, loginUser } from "../lib/auth";
 
 /** Motivos enviados pela API quando o login com Google não termina. */
 const GOOGLE_ERRORS: Record<string, string> = {

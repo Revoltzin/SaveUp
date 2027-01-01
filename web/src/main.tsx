@@ -2,11 +2,13 @@ import "@fontsource/libre-caslon-display/400.css";
 import "@fontsource-variable/hanken-grotesk";
 import "./index.css";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 
-import { Home } from "./pages/Home";
+import { createQueryClient } from "./lib/queryClient";
+import { Dashboard } from "./pages/Dashboard";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { Welcome } from "./pages/Welcome";
@@ -15,12 +17,16 @@ const router = createBrowserRouter([
     { path: "/", element: <Welcome /> },
     { path: "/entrar", element: <SignIn /> },
     { path: "/cadastro", element: <SignUp /> },
-    { path: "/inicio", element: <Home /> },
+    { path: "/inicio", element: <Dashboard /> },
     { path: "*", element: <Navigate to="/" replace /> },
 ]);
 
+const queryClient = createQueryClient(() => router.navigate("/entrar", { replace: true }));
+
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
-        <RouterProvider router={router} />
+        <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+        </QueryClientProvider>
     </StrictMode>,
 );

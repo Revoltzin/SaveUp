@@ -16,6 +16,10 @@
 }
 
 @layer base {
+    :root {
+        color-scheme: dark;
+    }
+
     body {
         background: var(--color-green-deep);
         color: var(--color-ink);

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 
 /**
  * Roseta de guilhochê, o traçado de segurança gravado em cédulas e títulos antigos.
@@ -36,11 +36,18 @@ function ringPath({ radius, amplitude, lobes, harmonic }: Ring): string {
 
 const PATHS = RINGS.map(ringPath);
 
-export function Rosette({ className }: { className?: string }) {
+interface RosetteProps {
+    className?: string;
+    style?: CSSProperties;
+    /** Texto gravado no centro. */
+    label?: string;
+}
+
+export function Rosette({ className, style, label = "S" }: RosetteProps) {
     const id = useId();
 
     return (
-        <svg viewBox="-500 -500 1000 1000" className={className} aria-hidden="true">
+        <svg viewBox="-500 -500 1000 1000" className={className} style={style} aria-hidden="true">
             <defs>
                 {PATHS.map((d, i) => (
                     <path key={i} id={`${id}-${i}`} d={d} />
@@ -68,7 +75,7 @@ export function Rosette({ className }: { className?: string }) {
                 fontSize="156"
                 className="font-display"
             >
-                S
+                {label}
             </text>
         </svg>
     );

@@ -5,7 +5,8 @@ import { AuthLayout } from "../components/AuthLayout";
 import { primaryButton } from "../components/buttonStyles";
 import { SocialLogin } from "../components/SocialLogin";
 import { TextField } from "../components/TextField";
-import { ApiError, emailError, generalErrorMessage, registerUser } from "../lib/auth";
+import { ApiError, generalErrorMessage } from "../lib/api";
+import { emailError, registerUser } from "../lib/auth";
 
 // Mesmos limites de src/schemas/auth.schema.ts, na API.
 const MIN_PASSWORD = 8;
