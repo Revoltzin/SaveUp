@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { createCategorySchema, updateCategorySchema } from "../schemas/category.schema";
 import {
     createCategory,
+    ensureDefaultCategories,
     listCategoriesByUser,
     getCategoryById,
     updateCategory,
@@ -18,6 +19,13 @@ export async function create(req: Request, res: Response) {
     const category = await createCategory({ userId, name, type, icon });
 
     res.status(201).json(category);
+}
+
+export async function createDefaults(req: Request, res: Response) {
+    const userId = req.user?.sub;
+    if (!userId) throw new AppError(401, "Not authenticated");
+
+    res.status(200).json(await ensureDefaultCategories(userId));
 }
 
 export async function list(req: Request, res: Response) {

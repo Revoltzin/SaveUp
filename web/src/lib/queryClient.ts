@@ -19,6 +19,8 @@ export function createQueryClient(onSessionEnd: () => void) {
                 // Repete só falhas de rede; a API tem limite de requisições.
                 retry: (count, error) => !(error instanceof ApiError) && count < 2,
                 refetchOnWindowFocus: false,
+                // Trocar de página não busca tudo de novo; salvar algo sempre atualiza.
+                staleTime: 60_000,
             },
         },
     });

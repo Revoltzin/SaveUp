@@ -121,6 +121,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | Método | Rota | Descrição |
 |---|---|---|
 | `POST` `GET` | `/categories` | Cria / lista categorias |
+| `POST` | `/categories/defaults` | Cria as categorias iniciais de quem ainda não tem nenhuma |
 | `GET` `PATCH` `DELETE` | `/categories/:id` | Detalha / atualiza / remove uma categoria |
 | `POST` `GET` | `/transactions` | Registra / lista transações |
 | `GET` `PATCH` `DELETE` | `/transactions/:id` | Detalha / atualiza / remove uma transação |

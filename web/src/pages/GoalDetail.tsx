@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { AppHeader } from "../components/AppHeader";
 import { primaryButton, secondaryButton } from "../components/buttonStyles";
 import { LoadError, Notice } from "../components/feedback";
 import {
@@ -53,14 +54,13 @@ export function GoalDetail() {
     return (
         <div className="min-h-svh bg-green-deep text-paper">
             <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-10">
-                <header className="py-6">
-                    <Link
-                        to="/inicio"
-                        className="-ml-3 inline-block px-3 py-2 font-medium transition-colors hover:text-green-line"
-                    >
-                        ← Suas metas
-                    </Link>
-                </header>
+                <AppHeader />
+                <Link
+                    to="/inicio"
+                    className="-ml-3 inline-block px-3 py-2 font-medium transition-colors hover:text-green-line"
+                >
+                    ← Suas metas
+                </Link>
 
                 <main>
                     {notFound && (

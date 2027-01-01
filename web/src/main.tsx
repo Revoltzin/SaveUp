@@ -12,6 +12,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { GoalDetail } from "./pages/GoalDetail";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
+import { Transactions } from "./pages/Transactions";
 import { Welcome } from "./pages/Welcome";
 
 const router = createBrowserRouter([
@@ -20,6 +21,7 @@ const router = createBrowserRouter([
     { path: "/cadastro", element: <SignUp /> },
     { path: "/inicio", element: <Dashboard /> },
     { path: "/metas/:id", element: <GoalDetail /> },
+    { path: "/movimentacoes", element: <Transactions /> },
     { path: "*", element: <Navigate to="/" replace /> },
 ]);
 

@@ -1,21 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { AppHeader } from "../components/AppHeader";
 import { primaryButton } from "../components/buttonStyles";
 import { ContributionDialog, GoalFormDialog } from "../components/GoalDialogs";
 import { GoalRow } from "../components/GoalRow";
 import { LoadError, Notice } from "../components/feedback";
 import { ProgressSeal } from "../components/ProgressSeal";
 import { Rosette } from "../components/Rosette";
-import { getCurrentUser, logoutUser } from "../lib/auth";
 import { listGoals, percent, type Goal } from "../lib/goals";
 import { formatMoney } from "../lib/money";
 
 export function Dashboard() {
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
-    const user = useQuery({ queryKey: ["me"], queryFn: getCurrentUser });
     const goals = useQuery({ queryKey: ["goals"], queryFn: listGoals });
 
     const [dialog, setDialog] = useState<"create" | Goal>();
@@ -28,15 +26,6 @@ export function Dashboard() {
         if (incomingNotice) navigate(".", { replace: true, state: null });
     }, [incomingNotice, navigate]);
 
-    const logout = useMutation({
-        mutationFn: logoutUser,
-        onSuccess: () => {
-            navigate("/", { replace: true });
-            queryClient.clear();
-        },
-    });
-
-    const error = user.error ?? goals.error ?? logout.error;
     const closeDialog = () => setDialog(undefined);
     const finishDialog = (message: string) => {
         closeDialog();
@@ -50,22 +39,10 @@ export function Dashboard() {
     return (
         <div className="min-h-svh bg-green-deep text-paper">
             <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-10">
-                <header className="flex items-center justify-between gap-6 py-6">
-                    <p className="min-w-0 truncate text-paper/80">
-                        {user.data && `Olá, ${user.data.name}`}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => logout.mutate()}
-                        disabled={logout.isPending}
-                        className="-mr-3 px-3 py-2 font-medium transition-colors hover:text-green-line"
-                    >
-                        Sair
-                    </button>
-                </header>
+                <AppHeader />
 
                 <main>
-                    {error && <LoadError error={error} />}
+                    {goals.error && <LoadError error={goals.error} />}
                     {goals.data?.length === 0 && <NoGoals onCreate={() => openDialog("create")} />}
                     {goals.data && goals.data.length > 0 && (
                         <>

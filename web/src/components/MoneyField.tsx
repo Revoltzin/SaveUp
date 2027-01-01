@@ -7,6 +7,7 @@ interface MoneyFieldProps {
     onChange: (cents: number) => void;
     error?: string | undefined;
     autoFocus?: boolean;
+    "data-initial-focus"?: boolean;
 }
 
 export function MoneyField({ cents, onChange, ...field }: MoneyFieldProps) {
