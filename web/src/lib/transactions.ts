@@ -54,6 +54,31 @@ export async function listTransactions(): Promise<Transaction[]> {
         }));
 }
 
+export interface CategorySpending {
+    categoryId: string;
+    name: string;
+    /** Em centavos. */
+    amount: number;
+}
+
+/** Soma as despesas de cada categoria, da maior para a menor. */
+export function spendingByCategory(
+    transactions: Transaction[],
+    names: Map<string, string>,
+): CategorySpending[] {
+    const totals = new Map<string, number>();
+    for (const { type, categoryId, amount } of transactions) {
+        if (type === "EXPENSE") totals.set(categoryId, (totals.get(categoryId) ?? 0) + amount);
+    }
+    return [...totals]
+        .map(([categoryId, amount]) => ({
+            categoryId,
+            name: names.get(categoryId) ?? "Sem categoria",
+            amount,
+        }))
+        .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, "pt-BR"));
+}
+
 /** Quem ainda não tem categorias recebe as iniciais. */
 export async function listCategories(): Promise<Category[]> {
     const categories = await request<Category[]>("/categories");

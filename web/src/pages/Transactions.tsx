@@ -5,12 +5,14 @@ import { useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { primaryButton } from "../components/buttonStyles";
 import { LoadError, Notice } from "../components/feedback";
+import { SpendingByCategory } from "../components/SpendingByCategory";
 import { DeleteTransactionDialog, TransactionFormDialog } from "../components/TransactionDialogs";
 import { formatDay, formatMonth, shiftMonth, today } from "../lib/dates";
 import { formatMoney } from "../lib/money";
 import {
     listCategories,
     listTransactions,
+    spendingByCategory,
     type Transaction,
     type TransactionType,
 } from "../lib/transactions";
@@ -45,6 +47,7 @@ export function Transactions() {
     };
 
     const inMonth = transactions.data?.filter(({ day }) => day.startsWith(month)) ?? [];
+    const spending = spendingByCategory(inMonth, names);
 
     return (
         <div className="min-h-svh bg-green-deep text-paper">
@@ -62,20 +65,15 @@ export function Transactions() {
                                     setNotice("");
                                     showMonth(next);
                                 }}
+                                onCreate={() => openDialog("create")}
                             />
-                            <section aria-labelledby="lancamentos" className="mt-14">
-                                <div className="flex flex-wrap items-center justify-between gap-4 pb-7">
-                                    <h2 id="lancamentos" className="font-display text-4xl">
-                                        Lançamentos
-                                    </h2>
-                                    <button
-                                        type="button"
-                                        onClick={() => openDialog("create")}
-                                        className={primaryButton}
-                                    >
-                                        Novo lançamento
-                                    </button>
-                                </div>
+                            {spending.length > 0 && (
+                                <SpendingByCategory key={month} spending={spending} />
+                            )}
+                            <section aria-labelledby="lancamentos" className="mt-16">
+                                <h2 id="lancamentos" className="pb-7 font-display text-4xl">
+                                    Lançamentos
+                                </h2>
                                 {inMonth.length === 0 ? (
                                     <p className="border-t border-paper/20 py-8 text-lg text-paper/80">
                                         {transactions.data.length === 0
@@ -141,9 +139,10 @@ interface MonthSummaryProps {
     month: string;
     transactions: Transaction[];
     onMonthChange: (month: string) => void;
+    onCreate: () => void;
 }
 
-function MonthSummary({ month, transactions, onMonthChange }: MonthSummaryProps) {
+function MonthSummary({ month, transactions, onMonthChange, onCreate }: MonthSummaryProps) {
     const income = sumOf(transactions, "INCOME");
     const expense = sumOf(transactions, "EXPENSE");
     const balance = formatMoney(income - expense);
@@ -154,22 +153,27 @@ function MonthSummary({ month, transactions, onMonthChange }: MonthSummaryProps)
 
     return (
         <section className="pt-4">
-            <div className="-ml-4 flex items-center">
-                <MonthButton
-                    label="Mês anterior"
-                    onClick={() => onMonthChange(shiftMonth(month, -1))}
-                >
-                    ←
-                </MonthButton>
-                <h1 aria-live="polite" className="min-w-48 text-center text-lg font-medium">
-                    {formatMonth(month)}
-                </h1>
-                <MonthButton
-                    label="Próximo mês"
-                    onClick={() => onMonthChange(shiftMonth(month, 1))}
-                >
-                    →
-                </MonthButton>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="-ml-4 flex items-center">
+                    <MonthButton
+                        label="Mês anterior"
+                        onClick={() => onMonthChange(shiftMonth(month, -1))}
+                    >
+                        ←
+                    </MonthButton>
+                    <h1 aria-live="polite" className="min-w-48 text-center text-lg font-medium">
+                        {formatMonth(month)}
+                    </h1>
+                    <MonthButton
+                        label="Próximo mês"
+                        onClick={() => onMonthChange(shiftMonth(month, 1))}
+                    >
+                        →
+                    </MonthButton>
+                </div>
+                <button type="button" onClick={onCreate} className={primaryButton}>
+                    Novo lançamento
+                </button>
             </div>
 
             <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
