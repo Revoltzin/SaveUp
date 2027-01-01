@@ -4,10 +4,16 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { primaryButton, secondaryButton } from "../components/buttonStyles";
 import { LoadError, Notice } from "../components/feedback";
-import { ContributionDialog, DeleteGoalDialog, GoalFormDialog } from "../components/GoalDialogs";
+import {
+    ContributionDialog,
+    DeleteContributionDialog,
+    DeleteGoalDialog,
+    GoalFormDialog,
+} from "../components/GoalDialogs";
 import { ProgressSeal } from "../components/ProgressSeal";
 import { ApiError } from "../lib/api";
 import {
+    formatDate,
     formatDeadline,
     getGoal,
     listContributions,
@@ -17,7 +23,7 @@ import {
 } from "../lib/goals";
 import { formatMoney } from "../lib/money";
 
-const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" });
+type DialogState = "contribute" | "edit" | "delete" | Contribution;
 
 export function GoalDetail() {
     const navigate = useNavigate();
@@ -28,7 +34,7 @@ export function GoalDetail() {
         queryFn: () => listContributions(id),
     });
 
-    const [dialog, setDialog] = useState<"contribute" | "edit" | "delete">();
+    const [dialog, setDialog] = useState<DialogState>();
     const [notice, setNotice] = useState("");
 
     const error = goal.error ?? contributions.error;
@@ -39,7 +45,7 @@ export function GoalDetail() {
         closeDialog();
         setNotice(message);
     };
-    const openDialog = (next: "contribute" | "edit" | "delete") => {
+    const openDialog = (next: DialogState) => {
         setNotice("");
         setDialog(next);
     };
@@ -71,7 +77,7 @@ export function GoalDetail() {
                     {goal.data && contributions.data && !notFound && (
                         <>
                             <GoalHeader goal={goal.data} onAction={openDialog} />
-                            <History contributions={contributions.data} />
+                            <History contributions={contributions.data} onRemove={openDialog} />
                         </>
                     )}
                     <Notice message={notice} />
@@ -83,6 +89,14 @@ export function GoalDetail() {
             )}
             {goal.data && dialog === "edit" && (
                 <GoalFormDialog goal={goal.data} onClose={closeDialog} onDone={finishDialog} />
+            )}
+            {goal.data && typeof dialog === "object" && (
+                <DeleteContributionDialog
+                    goal={goal.data}
+                    contribution={dialog}
+                    onClose={closeDialog}
+                    onDone={finishDialog}
+                />
             )}
             {goal.data && dialog === "delete" && (
                 <DeleteGoalDialog
@@ -150,7 +164,12 @@ function GoalHeader({ goal, onAction }: GoalHeaderProps) {
     );
 }
 
-function History({ contributions }: { contributions: Contribution[] }) {
+interface HistoryProps {
+    contributions: Contribution[];
+    onRemove: (contribution: Contribution) => void;
+}
+
+function History({ contributions, onRemove }: HistoryProps) {
     return (
         <section aria-labelledby="historico" className="mt-14">
             <h2 id="historico" className="pb-7 font-display text-4xl">
@@ -162,15 +181,25 @@ function History({ contributions }: { contributions: Contribution[] }) {
                 </p>
             ) : (
                 <ul>
-                    {contributions.map(({ id, amount, createdAt }) => (
+                    {contributions.map((contribution) => (
                         <li
-                            key={id}
-                            className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-paper/20 py-5"
+                            key={contribution.id}
+                            className="flex items-center justify-between gap-x-6 border-t border-paper/20 py-3"
                         >
-                            <time dateTime={createdAt} className="text-paper/80">
-                                {date.format(new Date(createdAt))}
+                            <time dateTime={contribution.createdAt} className="text-paper/80">
+                                {formatDate(contribution.createdAt)}
                             </time>
-                            <span className="text-lg font-medium">{formatMoney(amount)}</span>
+                            <span className="ml-auto text-lg font-medium">
+                                {formatMoney(contribution.amount)}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => onRemove(contribution)}
+                                aria-label={`Remover aporte de ${formatMoney(contribution.amount)}, ${formatDate(contribution.createdAt)}`}
+                                className="-mr-3 px-3 py-2.5 text-paper/75 transition-colors hover:text-alert"
+                            >
+                                Remover
+                            </button>
                         </li>
                     ))}
                 </ul>

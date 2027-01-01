@@ -114,6 +114,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 |---|---|---|
 | `POST` | `/goals/:id/contributions` | Registra um aporte na meta |
 | `GET` | `/goals/:id/contributions` | Lista os aportes da meta |
+| `DELETE` | `/goals/:id/contributions/:contributionId` | Remove um aporte |
 
 ### Categorias e transações (autenticado)
 

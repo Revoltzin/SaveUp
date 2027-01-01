@@ -1,4 +1,4 @@
-import { patch, post, request } from "./api";
+import { ApiError, patch, post, request } from "./api";
 import { toCents } from "./money";
 
 interface ApiGoal {
@@ -87,6 +87,15 @@ export function addContribution(input: { goalId: string; amount: number }) {
     return post<unknown>(`/goals/${input.goalId}/contributions`, { amount: input.amount / 100 });
 }
 
+export async function deleteContribution(goalId: string, id: string) {
+    try {
+        await request<null>(`/goals/${goalId}/contributions/${id}`, { method: "DELETE" });
+    } catch (error) {
+        // Já removido, talvez em outra aba: o resultado é o que a pessoa queria.
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+    }
+}
+
 /** Porcentagem inteira, arredondada para baixo: 100% só quando a meta foi mesmo alcançada. */
 export function percent(saved: number, target: number) {
     return target > 0 ? Math.min(100, Math.floor((saved / target) * 100)) : 0;
@@ -97,4 +106,10 @@ const day = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC
 
 export function formatDeadline(deadline: string | null) {
     return deadline ? `Até ${day.format(new Date(deadline))}` : "Sem prazo";
+}
+
+const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" });
+
+export function formatDate(isoDate: string) {
+    return date.format(new Date(isoDate));
 }

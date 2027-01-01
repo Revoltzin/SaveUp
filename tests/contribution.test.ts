@@ -98,3 +98,51 @@ describe("currentAmount reflete a soma dos aportes", () => {
         expect(listRes.body[0].currentAmount).toBe("42");
     });
 });
+
+describe("Remover um aporte", () => {
+    async function createContribution(token: string, goalId: string, amount: number) {
+        const res = await request(app)
+            .post(`/goals/${goalId}/contributions`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({ amount });
+        return res.body.id as string;
+    }
+
+    function remove(token: string, goalId: string, contributionId: string) {
+        return request(app)
+            .delete(`/goals/${goalId}/contributions/${contributionId}`)
+            .set("Authorization", `Bearer ${token}`);
+    }
+
+    async function currentAmount(token: string, goalId: string) {
+        const res = await request(app)
+            .get(`/goals/${goalId}`)
+            .set("Authorization", `Bearer ${token}`);
+        return res.body.currentAmount as string;
+    }
+
+    it("apaga só o aporte escolhido e desconta do total", async () => {
+        const token = await createUserAndLogin("user@example.com");
+        const goalId = await createGoal(token);
+        const wrong = await createContribution(token, goalId, 1000);
+        await createContribution(token, goalId, 50);
+
+        expect((await remove(token, goalId, wrong)).status).toBe(204);
+        expect(await currentAmount(token, goalId)).toBe("50");
+        expect((await remove(token, goalId, wrong)).status).toBe(404);
+    });
+
+    it("não apaga aporte de outra pessoa nem por outra meta", async () => {
+        const owner = await createUserAndLogin("dona@example.com");
+        const stranger = await createUserAndLogin("outra@example.com");
+        const goalId = await createGoal(owner);
+        const otherGoalId = await createGoal(owner);
+        const strangerGoalId = await createGoal(stranger);
+        const id = await createContribution(owner, goalId, 100);
+
+        expect((await remove(stranger, goalId, id)).status).toBe(404);
+        expect((await remove(stranger, strangerGoalId, id)).status).toBe(404);
+        expect((await remove(owner, otherGoalId, id)).status).toBe(404);
+        expect(await currentAmount(owner, goalId)).toBe("100");
+    });
+});

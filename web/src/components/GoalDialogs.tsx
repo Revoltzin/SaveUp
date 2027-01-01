@@ -1,12 +1,15 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { generalErrorMessage } from "../lib/api";
 import {
     addContribution,
     createGoal,
+    deleteContribution,
     deleteGoal,
+    formatDate,
     updateGoal,
+    type Contribution,
     type Goal,
     type GoalInput,
 } from "../lib/goals";
@@ -178,28 +181,87 @@ export function DeleteGoalDialog({ goal, onClose, onDone }: DialogActions & { go
         },
     });
 
-    function submit(event: FormEvent) {
-        event.preventDefault();
-        if (!mutation.isPending) mutation.mutate();
-    }
-
     return (
-        <Dialog
+        <ConfirmDeleteDialog
             title={`Excluir “${goal.name}”?`}
             description={
                 goal.saved > 0
                     ? `O histórico de ${formatMoney(goal.saved)} em aportes também será apagado. Não dá para desfazer.`
                     : "Não dá para desfazer."
             }
+            label="Excluir meta"
+            pendingLabel="Excluindo…"
+            mutation={mutation}
             onClose={onClose}
-        >
+        />
+    );
+}
+
+interface DeleteContributionDialogProps extends DialogActions {
+    goal: Goal;
+    contribution: Contribution;
+}
+
+export function DeleteContributionDialog({
+    goal,
+    contribution,
+    onClose,
+    onDone,
+}: DeleteContributionDialogProps) {
+    const queryClient = useQueryClient();
+    const amount = formatMoney(contribution.amount);
+
+    const mutation = useMutation({
+        mutationFn: () => deleteContribution(goal.id, contribution.id),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ["goals"] });
+            onDone(`Aporte de ${amount} removido.`);
+        },
+    });
+
+    return (
+        <ConfirmDeleteDialog
+            title={`Remover o aporte de ${amount}?`}
+            description={`Registrado em ${formatDate(contribution.createdAt)}. O valor sai do total de “${goal.name}”.`}
+            label="Remover aporte"
+            pendingLabel="Removendo…"
+            mutation={mutation}
+            onClose={onClose}
+        />
+    );
+}
+
+interface ConfirmDeleteDialogProps {
+    title: string;
+    description: string;
+    label: string;
+    pendingLabel: string;
+    mutation: UseMutationResult<unknown, Error, void>;
+    onClose: () => void;
+}
+
+function ConfirmDeleteDialog({
+    title,
+    description,
+    label,
+    pendingLabel,
+    mutation,
+    onClose,
+}: ConfirmDeleteDialogProps) {
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        if (!mutation.isPending) mutation.mutate();
+    }
+
+    return (
+        <Dialog title={title} description={description} onClose={onClose}>
             <form onSubmit={submit} className="mt-6 flex flex-col gap-5">
                 <DialogFooter
                     danger
                     error={mutation.error}
                     pending={mutation.isPending}
-                    label="Excluir meta"
-                    pendingLabel="Excluindo…"
+                    label={label}
+                    pendingLabel={pendingLabel}
                     onClose={onClose}
                 />
             </form>

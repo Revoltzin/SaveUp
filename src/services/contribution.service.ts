@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma";
+import AppError from "../errors/AppError";
 import { getSavingsGoalById } from "./savingsGoal.service";
 
 interface CreateContributionInput {
@@ -22,6 +23,15 @@ export async function listContributionsByGoal(goalId: string, userId: string) {
         where: { goalId },
         orderBy: { createdAt: "desc" },
     });
+}
+
+export async function deleteContribution(id: string, goalId: string, userId: string) {
+    // O filtro pela meta e pela dona impede apagar aportes de outra meta ou de outra pessoa.
+    const { count } = await prisma.contribution.deleteMany({
+        where: { id, goalId, goal: { userId } },
+    });
+
+    if (count === 0) throw new AppError(404, "Contribution not found");
 }
 
 export async function getGoalCurrentAmount(goalId: string, userId: string) {
