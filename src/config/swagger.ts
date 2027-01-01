@@ -66,6 +66,19 @@ const swaggerSpec = swaggerJSDoc({
                         icon: { type: "string", nullable: true },
                     },
                 },
+                Transaction: {
+                    type: "object",
+                    properties: {
+                        id: { type: "string", format: "uuid" },
+                        userId: { type: "string", format: "uuid" },
+                        categoryId: { type: "string", format: "uuid" },
+                        amount: { type: "string", example: "89.9" },
+                        type: { type: "string", enum: ["INCOME", "EXPENSE"] },
+                        description: { type: "string", nullable: true },
+                        date: { type: "string", format: "date-time" },
+                        createdAt: { type: "string", format: "date-time" },
+                    },
+                },
                 Error: {
                     type: "object",
                     properties: {

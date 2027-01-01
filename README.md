@@ -15,6 +15,7 @@ Este repositório contém **apenas a API**. O app mobile (frontend) ainda será 
 - [Segurança](#-segurança)
 - [Modelo de dados](#-modelo-de-dados)
 - [Endpoints disponíveis](#-endpoints-disponíveis)
+- [Agente de IA e MCP](#-agente-de-ia-e-mcp)
 - [Estrutura do projeto](#-estrutura-do-projeto)
 - [Como rodar localmente](#-como-rodar-localmente)
 - [Roadmap](#-roadmap)
@@ -25,7 +26,7 @@ Este repositório contém **apenas a API**. O app mobile (frontend) ainda será 
 
 A ideia por trás do SaveUp é simples: guardar dinheiro é difícil porque a recompensa é distante e abstrata. O app ataca esse problema tornando o progresso **visível e recompensador** — cada meta de economia tem um valor-alvo e um valor atual, calculado a partir dos aportes que o usuário registra ao longo do caminho.
 
-Recursos de recomendação com IA estão no radar, mas **propositalmente fora de escopo por enquanto** — a prioridade atual é ter uma base de backend sólida, segura e bem testada antes de adicionar inteligência por cima dela.
+Por cima dessa base há um **assistente financeiro de IA**, que consulta os dados reais do usuário por ferramentas [MCP](https://modelcontextprotocol.io) para responder perguntas, simular metas e registrar lançamentos.
 
 ---
 
@@ -39,6 +40,7 @@ Recursos de recomendação com IA estão no radar, mas **propositalmente fora de
 | ORM | Prisma 7 (driver adapter `@prisma/adapter-pg`) |
 | Autenticação | JWT (`jsonwebtoken`) + `bcrypt` |
 | Validação | Zod |
+| IA | Claude (`@anthropic-ai/sdk`) + MCP (`@modelcontextprotocol/*` v2) |
 | Rate limiting | `express-rate-limit` |
 | Lint/format | ESLint (flat config) + Prettier |
 | Dev runtime | `tsx watch` |
@@ -69,8 +71,8 @@ O schema completo já contempla o domínio financeiro do app, mas **nem todo mod
 | `User` | ✅ Exposto | Conta do usuário |
 | `SavingsGoal` | ✅ Exposto | Meta de economia (valor-alvo, prazo, status) |
 | `Contribution` | ✅ Exposto | Aporte feito em direção a uma meta |
-| `Category` | 🔲 Só no schema | Categoria de transação (receita/despesa) |
-| `Transaction` | 🔲 Só no schema | Lançamento financeiro |
+| `Category` | ✅ Exposto | Categoria de transação (receita/despesa) |
+| `Transaction` | ✅ Exposto | Lançamento financeiro |
 | `Budget` | 🔲 Só no schema | Orçamento por categoria/período |
 
 Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de arredondamento em dinheiro. O valor atual guardado numa meta (`currentAmount`) não é uma coluna armazenada: é calculado dinamicamente somando os aportes (`Contribution`) daquela meta.
@@ -111,7 +113,56 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` | `/goals/:id/contributions` | Registra um aporte na meta |
 | `GET` | `/goals/:id/contributions` | Lista os aportes da meta |
 
+### Categorias e transações (autenticado)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` `GET` | `/categories` | Cria / lista categorias |
+| `GET` `PATCH` `DELETE` | `/categories/:id` | Detalha / atualiza / remove uma categoria |
+| `POST` `GET` | `/transactions` | Registra / lista transações |
+| `GET` `PATCH` `DELETE` | `/transactions/:id` | Detalha / atualiza / remove uma transação |
+
+### IA (autenticado)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/agent/chat` | Conversa com o assistente financeiro |
+| `POST` | `/mcp` | Servidor MCP (Streamable HTTP) para clientes externos |
+
 Todas as rotas autenticadas exigem o header `Authorization: Bearer <token>`, obtido via `/auth/login`.
+
+---
+
+## 🤖 Agente de IA e MCP
+
+```
+App ── POST /agent/chat ──> agente (Claude) ──┐
+                                              ├──> servidor MCP ──> services ──> Postgres
+Cliente MCP externo ── POST /mcp ─────────────┘
+```
+
+O agente e os clientes externos usam o mesmo servidor MCP (`src/mcp/server.ts`), então uma ferramenta nova aparece nos dois lugares.
+
+| Ferramenta | Tipo | O que faz |
+|---|---|---|
+| `get_financial_summary` | leitura | Receitas, despesas, saldo, taxa de poupança e total por categoria |
+| `list_transactions` | leitura | Transações com filtro de período, tipo e categoria |
+| `list_categories` | leitura | Categorias |
+| `list_goals` | leitura | Metas com progresso e quanto falta |
+| `simulate_savings` | leitura | Prazo de um aporte mensal, ou aporte necessário até uma data |
+| `create_category`, `create_transaction`, `create_goal`, `add_contribution` | escrita | Registram dados |
+
+**Segurança:** o servidor MCP é criado por requisição e amarrado ao usuário do JWT. Nenhuma ferramenta recebe `userId`, e não existe ferramenta de edição ou exclusão. O chat tem limite próprio de 20 mensagens a cada 15 minutos por usuário.
+
+**Conversa:** o servidor não guarda o histórico. O app reenvia as mensagens anteriores em `history`:
+
+```bash
+curl -X POST http://localhost:3000/agent/chat \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"message": "Onde estou gastando mais este mês?", "history": []}'
+```
+
+**Privacidade:** as mensagens e os dados financeiros que o agente consulta são enviados à API da Anthropic. O modelo padrão (`claude-opus-5-6`) exige retenção de dados por 30 dias do lado dela. Isso precisa constar na política de privacidade do app.
 
 ---
 
@@ -122,6 +173,8 @@ src/
   config/env.ts           # variáveis de ambiente tipadas
   controllers/             # recebem req/res, validam com zod, chamam services
   services/                 # lógica de negócio + acesso ao banco (Prisma)
+  mcp/server.ts             # servidor MCP e suas ferramentas
+  agent/prompt.ts           # instruções do assistente financeiro
   routes/                   # definição das rotas por domínio
   schemas/                  # validação de input (zod)
   middlewares/             # autenticação, rate limiting, tratamento de erros
@@ -150,8 +203,13 @@ PORT=3000
 DATABASE_URL="postgresql://rachadinha:rachadinha@localhost:5432/rachadinha?schema=public"
 JWT_SECRET="troque-por-um-valor-aleatorio-forte"
 NODE_ENV=development
+# Agente de IA (opcional: sem credencial, só /agent/chat responde 503)
+# ant auth login   # ou defina ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+ANTHROPIC_API_KEY="sua-chave"
+AGENT_MODEL=claude-opus-5-6
 
-# 4. Rode as migrations
+# 4. Gere o Prisma Client e rode as migrations
+npx prisma generate
 npx prisma migrate dev
 
 # 5. Suba o servidor em modo desenvolvimento
@@ -167,12 +225,13 @@ O servidor sobe em `http://localhost:3000`. `GET /health` confirma que está no 
 - [x] **Fase 0** — Setup do projeto (Express, Prisma, Postgres, TypeScript)
 - [x] **Fase 1** — Autenticação (registro, login, JWT, rota protegida)
 - [x] **Fase 2** — CRUD do domínio principal (`SavingsGoal` e `Contribution`), com auditoria de segurança e testes manuais completos
-- [ ] **Fase 3** — CRUD de `Transaction`, `Category` e `Budget`
+- [ ] **Fase 3** — CRUD de `Transaction` e `Category` (prontos) e `Budget` (pendente)
 - [ ] **Fase 4** — Camada de gamificação (a peça central da proposta do app)
 - [x] **Fase 5** — Testes automatizados (Vitest + Supertest, banco de teste isolado, cobrindo auth, autorização/IDOR e CRUD completo)
 - [x] **Fase 6a** — Documentação de API formal (Swagger/OpenAPI, disponível em `/docs`)
 - [ ] **Fase 6b** — Preparação para deploy (Dockerfile da aplicação, CI, hospedagem)
-- [ ] **Futuro** — Recomendações inteligentes com IA
+- [x] **Fase 7** — Agente de IA e servidor MCP
+- [ ] **Futuro** — Login OAuth no servidor MCP, para conectar clientes externos sem colar o JWT
 - [ ] **Futuro** — Aplicativo mobile (frontend)
 
 ---
