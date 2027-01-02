@@ -22,14 +22,6 @@ export function lastSendTime(now = new Date()): Date {
     return sendTime <= now ? sendTime : new Date(sendTime.getTime() - 7 * DAY);
 }
 
-export function setWeeklySummary(userId: string, enabled: boolean) {
-    return prisma.user.update({
-        where: { id: userId },
-        // Quem ativa no meio da semana recebe o primeiro na segunda seguinte.
-        data: { weeklySummary: enabled, ...(enabled && { summaryCheckedAt: new Date() }) },
-    });
-}
-
 function signature(userId: string) {
     // O prefixo impede que esta assinatura sirva para outra coisa.
     return createHmac("sha256", env.JWT_SECRET).update(`weekly-summary:${userId}`).digest();

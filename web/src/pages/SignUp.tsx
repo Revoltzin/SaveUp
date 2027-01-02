@@ -7,8 +7,14 @@ import { ResendConfirmation } from "../components/ResendConfirmation";
 import { SocialLogin } from "../components/SocialLogin";
 import { TextField } from "../components/TextField";
 import { ApiError, generalErrorMessage } from "../lib/api";
-import { emailError, LEAKED_PASSWORD, newPasswordError, registerUser } from "../lib/auth";
-import { MAX_EMAIL, MAX_NAME, MIN_NAME, MIN_PASSWORD } from "../lib/limits";
+import {
+    emailError,
+    LEAKED_PASSWORD,
+    nameError,
+    newPasswordError,
+    registerUser,
+} from "../lib/auth";
+import { MAX_EMAIL, MIN_PASSWORD } from "../lib/limits";
 
 const title = "font-display text-4xl leading-tight text-balance";
 
@@ -49,14 +55,8 @@ export function SignUp() {
     async function submitName(event: FormEvent) {
         event.preventDefault();
         if (submitting) return;
-        if (name.trim().length < MIN_NAME) {
-            const message = `Informe um nome com pelo menos ${MIN_NAME} letras.`;
-            return setError({ field: "name", message });
-        }
-        if (name.trim().length > MAX_NAME) {
-            const message = `O nome pode ter no máximo ${MAX_NAME} caracteres.`;
-            return setError({ field: "name", message });
-        }
+        const message = nameError(name);
+        if (message) return setError({ field: "name", message });
         setError(undefined);
         setSubmitting(true);
         try {

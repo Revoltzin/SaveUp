@@ -31,15 +31,18 @@ userRoutes.get("/me", authJwt, me);
  * /me:
  *   patch:
  *     tags: [User]
- *     summary: Liga ou desliga o resumo semanal por e-mail
+ *     summary: Atualiza o nome e o resumo semanal por e-mail
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
- *             required: [weeklySummary]
  *             properties:
+ *               name:
+ *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 100
  *               weeklySummary:
  *                 type: boolean
  *     responses:

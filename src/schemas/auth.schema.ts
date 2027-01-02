@@ -6,6 +6,8 @@ const MAX_EMAIL = 254;
 // O bcrypt ignora o que passa de 72 bytes. Acentos e emojis ocupam mais de um byte.
 const MAX_PASSWORD_BYTES = 72;
 
+export const userName = z.string().trim().min(2).max(MAX_NAME);
+
 const newPassword = z
     .string()
     .min(8)
@@ -14,7 +16,7 @@ const newPassword = z
     });
 
 export const registerSchema = z.object({
-    name: z.string().trim().min(2).max(MAX_NAME),
+    name: userName,
     email: z.string().max(MAX_EMAIL).email().toLowerCase(),
     password: newPassword,
 });

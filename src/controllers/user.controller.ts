@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { unsubscribeQuerySchema, updateMeSchema } from "../schemas/user.schema";
-import { setWeeklySummary, unsubscribe } from "../services/weeklySummary.service";
-import { findUserById, toPublicUser } from "../services/user.service";
+import { unsubscribe } from "../services/weeklySummary.service";
+import { findUserById, toPublicUser, updateUser } from "../services/user.service";
 import AppError from "../errors/AppError";
 
 export async function me(req: Request, res: Response) {
@@ -18,8 +18,8 @@ export async function updateMe(req: Request, res: Response) {
     const userId = req.user?.sub;
     if (!userId) throw new AppError(401, "Not authenticated");
 
-    const { weeklySummary } = updateMeSchema.parse(req.body);
-    res.json(toPublicUser(await setWeeklySummary(userId, weeklySummary)));
+    const data = updateMeSchema.parse(req.body);
+    res.json(toPublicUser(await updateUser(userId, data)));
 }
 
 export async function cancelSummary(req: Request, res: Response) {

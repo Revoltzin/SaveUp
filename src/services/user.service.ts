@@ -55,3 +55,20 @@ export async function findUserByEmail(email: string) {
 export async function findUserById(id: string) {
     return prisma.user.findUnique({ where: { id } });
 }
+
+interface UpdateUserInput {
+    name?: string | undefined;
+    weeklySummary?: boolean | undefined;
+}
+
+export async function updateUser(id: string, { name, weeklySummary }: UpdateUserInput) {
+    return prisma.user.update({
+        where: { id },
+        data: {
+            ...(name !== undefined && { name }),
+            ...(weeklySummary !== undefined && { weeklySummary }),
+            // Quem ativa no meio da semana recebe o primeiro resumo na segunda seguinte.
+            ...(weeklySummary && { summaryCheckedAt: new Date() }),
+        },
+    });
+}

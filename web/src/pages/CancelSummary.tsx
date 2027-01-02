@@ -22,7 +22,7 @@ export function CancelSummary() {
             setStatus("idle");
             setError(
                 cause instanceof ApiError && cause.status === 400
-                    ? "Este link está incompleto. Abra-o de novo pelo e-mail ou desative o resumo na página inicial do SaveUp."
+                    ? "Este link está incompleto. Abra-o de novo pelo e-mail ou desative o resumo no seu perfil."
                     : generalErrorMessage(cause),
             );
         }

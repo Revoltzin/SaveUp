@@ -1,5 +1,5 @@
 import { ApiError, patch, post, request } from "./api";
-import { MAX_PASSWORD_BYTES, MIN_PASSWORD } from "./limits";
+import { MAX_NAME, MAX_PASSWORD_BYTES, MIN_NAME, MIN_PASSWORD } from "./limits";
 
 export interface User {
     id: string;
@@ -46,6 +46,10 @@ export function getCurrentUser() {
     return request<User>("/me");
 }
 
+export function updateName(name: string) {
+    return patch<User>("/me", { name });
+}
+
 export function setWeeklySummary(weeklySummary: boolean) {
     return patch<User>("/me", { weeklySummary });
 }
@@ -71,6 +75,13 @@ export function emailError(email: string): string | undefined {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
         return "Confira o e-mail. O formato é nome@exemplo.com.";
     }
+}
+
+export function nameError(name: string): string | undefined {
+    if (name.trim().length < MIN_NAME) {
+        return `Informe um nome com pelo menos ${MIN_NAME} letras.`;
+    }
+    if (name.trim().length > MAX_NAME) return `O nome pode ter no máximo ${MAX_NAME} caracteres.`;
 }
 
 /** Regras de uma senha nova; não valem para entrar. */

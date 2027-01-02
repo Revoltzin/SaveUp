@@ -11,7 +11,6 @@ import { ProgressSeal } from "../components/ProgressSeal";
 import { Reminders } from "../components/Reminders";
 import { Rosette } from "../components/Rosette";
 import { StreakSummary } from "../components/StreakSummary";
-import { WeeklySummary } from "../components/WeeklySummary";
 import { listGoals, percent, type Goal } from "../lib/goals";
 import { formatMoney } from "../lib/money";
 import { getStreak } from "../lib/streak";
@@ -90,7 +89,6 @@ export function Dashboard() {
                             </section>
                         </>
                     )}
-                    {goals.data && <WeeklySummary />}
                     <Notice message={notice} />
                 </main>
             </div>

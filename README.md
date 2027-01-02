@@ -106,7 +106,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/me` | Retorna os dados do usuário logado |
-| `PATCH` | `/me` | Liga ou desliga o resumo semanal (`weeklySummary`) |
+| `PATCH` | `/me` | Atualiza o nome (`name`) e liga ou desliga o resumo semanal (`weeklySummary`) |
 | `POST` | `/summary/unsubscribe` | Cancela o resumo pelo link do e-mail (público) |
 
 ### Metas de economia — `SavingsGoal` (autenticado)

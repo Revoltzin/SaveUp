@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
 import { createQueryClient } from "./lib/queryClient";
+import { applyTheme, readTheme } from "./lib/theme";
 import { Budgets } from "./pages/Budgets";
 import { CancelSummary } from "./pages/CancelSummary";
 import { ConfirmEmail } from "./pages/ConfirmEmail";
@@ -15,11 +16,15 @@ import { Dashboard } from "./pages/Dashboard";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { GoalDetail } from "./pages/GoalDetail";
 import { NotFound } from "./pages/NotFound";
+import { Profile } from "./pages/Profile";
 import { ResetPassword } from "./pages/ResetPassword";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { Transactions } from "./pages/Transactions";
 import { Welcome } from "./pages/Welcome";
+
+// Antes de desenhar, para a tela não piscar na cor padrão.
+applyTheme(readTheme());
 
 const router = createBrowserRouter([
     { path: "/", element: <Welcome /> },
@@ -33,6 +38,7 @@ const router = createBrowserRouter([
     { path: "/metas/:id", element: <GoalDetail /> },
     { path: "/movimentacoes", element: <Transactions /> },
     { path: "/orcamentos", element: <Budgets /> },
+    { path: "/perfil", element: <Profile /> },
     { path: "*", element: <NotFound /> },
 ]);
 
