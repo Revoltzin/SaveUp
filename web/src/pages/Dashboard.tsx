@@ -11,6 +11,7 @@ import { ProgressSeal } from "../components/ProgressSeal";
 import { Reminders } from "../components/Reminders";
 import { Rosette } from "../components/Rosette";
 import { StreakSummary } from "../components/StreakSummary";
+import { WeeklySummary } from "../components/WeeklySummary";
 import { listGoals, percent, type Goal } from "../lib/goals";
 import { formatMoney } from "../lib/money";
 import { getStreak } from "../lib/streak";
@@ -48,7 +49,13 @@ export function Dashboard() {
 
                 <main>
                     {goals.error && <LoadError error={goals.error} />}
-                    {goals.data?.length === 0 && <NoGoals onCreate={() => openDialog("create")} />}
+                    {goals.data?.length === 0 && (
+                        <>
+                            <NoGoals onCreate={() => openDialog("create")} />
+                            {/* Os limites de gastos também geram lembretes. */}
+                            <Reminders goals={goals.data} onContribute={openDialog} />
+                        </>
+                    )}
                     {goals.data && goals.data.length > 0 && (
                         <>
                             <Summary goals={goals.data} />
@@ -83,6 +90,7 @@ export function Dashboard() {
                             </section>
                         </>
                     )}
+                    {goals.data && <WeeklySummary />}
                     <Notice message={notice} />
                 </main>
             </div>
@@ -126,7 +134,11 @@ function NoGoals({ onCreate }: { onCreate: () => void }) {
     return (
         <section className="flex flex-col items-center py-8 text-center">
             <Rosette className="size-64 text-green-line sm:size-80" />
-            <h1 className="mt-8 font-display text-4xl leading-tight text-balance sm:text-5xl">
+            <h1
+                id="metas"
+                tabIndex={-1}
+                className="mt-8 font-display text-4xl leading-tight text-balance outline-none sm:text-5xl"
+            >
                 O que você quer conquistar?
             </h1>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-paper/80">

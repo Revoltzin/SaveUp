@@ -7,8 +7,8 @@ import { ResendConfirmation } from "../components/ResendConfirmation";
 import { SocialLogin } from "../components/SocialLogin";
 import { TextField } from "../components/TextField";
 import { ApiError, generalErrorMessage } from "../lib/api";
-import { emailError, registerUser } from "../lib/auth";
-import { MAX_EMAIL, MAX_NAME, MAX_PASSWORD_BYTES, MIN_NAME, MIN_PASSWORD } from "../lib/limits";
+import { emailError, LEAKED_PASSWORD, newPasswordError, registerUser } from "../lib/auth";
+import { MAX_EMAIL, MAX_NAME, MIN_NAME, MIN_PASSWORD } from "../lib/limits";
 
 const title = "font-display text-4xl leading-tight text-balance";
 
@@ -40,14 +40,8 @@ export function SignUp() {
 
     function submitPassword(event: FormEvent) {
         event.preventDefault();
-        if (password.length < MIN_PASSWORD) {
-            const message = `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
-            return setError({ field: "password", message });
-        }
-        if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
-            const message = `A senha é longa demais. Use até ${MAX_PASSWORD_BYTES} caracteres; acentos e emojis contam como mais de um.`;
-            return setError({ field: "password", message });
-        }
+        const message = newPasswordError(password);
+        if (message) return setError({ field: "password", message });
         setError(undefined);
         navigate("?etapa=nome");
     }
@@ -76,12 +70,7 @@ export function SignUp() {
                 });
                 navigate("/cadastro");
             } else if (cause instanceof ApiError && cause.fields.includes("password")) {
-                // O tamanho já foi conferido aqui: a API recusou por ser comum ou vazada.
-                setError({
-                    field: "password",
-                    message:
-                        "Esta senha é muito comum ou já apareceu em vazamentos. Escolha outra.",
-                });
+                setError({ field: "password", message: LEAKED_PASSWORD });
                 navigate("/cadastro?etapa=senha");
             } else {
                 setError({ field: "form", message: generalErrorMessage(cause) });

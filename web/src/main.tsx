@@ -9,10 +9,13 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 
 import { createQueryClient } from "./lib/queryClient";
 import { Budgets } from "./pages/Budgets";
+import { CancelSummary } from "./pages/CancelSummary";
 import { ConfirmEmail } from "./pages/ConfirmEmail";
 import { Dashboard } from "./pages/Dashboard";
+import { ForgotPassword } from "./pages/ForgotPassword";
 import { GoalDetail } from "./pages/GoalDetail";
 import { NotFound } from "./pages/NotFound";
+import { ResetPassword } from "./pages/ResetPassword";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { Transactions } from "./pages/Transactions";
@@ -23,6 +26,9 @@ const router = createBrowserRouter([
     { path: "/entrar", element: <SignIn /> },
     { path: "/cadastro", element: <SignUp /> },
     { path: "/confirmar", element: <ConfirmEmail /> },
+    { path: "/esqueci-senha", element: <ForgotPassword /> },
+    { path: "/nova-senha", element: <ResetPassword /> },
+    { path: "/cancelar-resumo", element: <CancelSummary /> },
     { path: "/inicio", element: <Dashboard /> },
     { path: "/metas/:id", element: <GoalDetail /> },
     { path: "/movimentacoes", element: <Transactions /> },

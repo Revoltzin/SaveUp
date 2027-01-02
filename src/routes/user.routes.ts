@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { me } from "../controllers/user.controller";
+import { me, updateMe } from "../controllers/user.controller";
 import { authJwt } from "../middlewares/authMiddleware";
 
 const userRoutes = Router();
@@ -25,5 +25,31 @@ const userRoutes = Router();
  *               $ref: '#/components/schemas/Error'
  */
 userRoutes.get("/me", authJwt, me);
+
+/**
+ * @openapi
+ * /me:
+ *   patch:
+ *     tags: [User]
+ *     summary: Liga ou desliga o resumo semanal por e-mail
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [weeklySummary]
+ *             properties:
+ *               weeklySummary:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Dados do usuário
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ */
+userRoutes.patch("/me", authJwt, updateMe);
 
 export default userRoutes;

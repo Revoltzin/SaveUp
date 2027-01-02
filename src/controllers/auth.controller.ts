@@ -1,7 +1,18 @@
 import { Request, Response } from "express";
 import { z } from "zod";
-import { confirmSchema, loginSchema, registerSchema } from "../schemas/auth.schema";
+import {
+    confirmSchema,
+    forgotPasswordSchema,
+    loginSchema,
+    registerSchema,
+    resetPasswordSchema,
+} from "../schemas/auth.schema";
 import { isLeakedPassword } from "../services/leakedPassword.service";
+import {
+    assertValidResetToken,
+    requestPasswordReset,
+    resetPassword,
+} from "../services/passwordReset.service";
 import {
     confirmRegistration,
     findPendingRegistration,
@@ -15,20 +26,22 @@ import AppError from "../errors/AppError";
 
 const CHECK_EMAIL = { message: "If this email can be used, a message with next steps was sent" };
 
+async function assertNotLeaked(password: string) {
+    if (!(await isLeakedPassword(password))) return;
+    throw new z.ZodError([
+        {
+            code: "custom",
+            path: ["password"],
+            message: "Password is too common or has appeared in a data breach",
+            input: undefined,
+        },
+    ]);
+}
+
 export async function register(req: Request, res: Response) {
     const { name, email, password } = registerSchema.parse(req.body);
 
-    if (await isLeakedPassword(password)) {
-        throw new z.ZodError([
-            {
-                code: "custom",
-                path: ["password"],
-                message: "Password is too common or has appeared in a data breach",
-                input: undefined,
-            },
-        ]);
-    }
-
+    await assertNotLeaked(password);
     await startRegistration({ name, email, password });
     res.status(202).json(CHECK_EMAIL);
 }
@@ -63,6 +76,25 @@ export async function login(req: Request, res: Response) {
     if (!user) throw new AppError(403, "Email not confirmed");
 
     startSession(res, user.id);
+    res.status(204).end();
+}
+
+export function forgotPassword(req: Request, res: Response) {
+    const { email } = forgotPasswordSchema.parse(req.body);
+
+    // A resposta sai antes da busca: o tempo não pode revelar se a conta existe.
+    res.status(202).json(CHECK_EMAIL);
+    requestPasswordReset(email).catch((cause: unknown) => {
+        console.error("[password-reset]", cause instanceof Error ? cause.name : "unknown error");
+    });
+}
+
+export async function changeForgottenPassword(req: Request, res: Response) {
+    const { token, password } = resetPasswordSchema.parse(req.body);
+
+    await assertValidResetToken(token);
+    await assertNotLeaked(password);
+    startSession(res, await resetPassword(token, password));
     res.status(204).end();
 }
 

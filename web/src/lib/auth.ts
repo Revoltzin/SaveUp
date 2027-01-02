@@ -1,9 +1,12 @@
-import { ApiError, post, request } from "./api";
+import { ApiError, patch, post, request } from "./api";
+import { MAX_PASSWORD_BYTES, MIN_PASSWORD } from "./limits";
 
 export interface User {
     id: string;
     name: string;
     email: string;
+    /** Recebe os lembretes por e-mail às segundas-feiras. */
+    weeklySummary: boolean;
 }
 
 export function registerUser(input: { name: string; email: string; password: string }) {
@@ -25,12 +28,31 @@ export function loginUser(input: { email: string; password: string }) {
     return post<null>("/auth/login", input);
 }
 
+/** A resposta é a mesma, exista ou não uma conta. */
+export function forgotPassword(email: string) {
+    return post<unknown>("/auth/password/forgot", { email });
+}
+
+/** Troca a senha e abre a sessão. */
+export function resetPassword(input: { token: string; password: string }) {
+    return post<null>("/auth/password/reset", input);
+}
+
 export function logoutUser() {
     return post<null>("/auth/logout");
 }
 
 export function getCurrentUser() {
     return request<User>("/me");
+}
+
+export function setWeeklySummary(weeklySummary: boolean) {
+    return patch<User>("/me", { weeklySummary });
+}
+
+/** Usa o link do e-mail, sem precisar de sessão. */
+export function cancelWeeklySummary(token: string) {
+    return post<null>(`/summary/unsubscribe?token=${encodeURIComponent(token)}`);
 }
 
 /** Não falha sem sessão, para páginas que servem a quem entrou e a quem não entrou. */
@@ -50,3 +72,17 @@ export function emailError(email: string): string | undefined {
         return "Confira o e-mail. O formato é nome@exemplo.com.";
     }
 }
+
+/** Regras de uma senha nova; não valem para entrar. */
+export function newPasswordError(password: string): string | undefined {
+    if (password.length < MIN_PASSWORD) {
+        return `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
+    }
+    if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+        return `A senha é longa demais. Use até ${MAX_PASSWORD_BYTES} caracteres; acentos e emojis contam como mais de um.`;
+    }
+}
+
+/** O tamanho é conferido antes do envio: se a API recusa a senha, é por este motivo. */
+export const LEAKED_PASSWORD =
+    "Esta senha é muito comum ou já apareceu em vazamentos. Escolha outra.";

@@ -3,8 +3,20 @@ import { Prisma, User } from "../generated/prisma/client";
 import AppError from "../errors/AppError";
 import { GoogleProfile } from "./google.service";
 
-export function toPublicUser({ password: _password, googleId: _googleId, ...user }: User) {
-    return user;
+/** Só o que o site pode ver: um campo novo no banco não aparece aqui sozinho. */
+export function toPublicUser({ id, name, email, weeklySummary, createdAt }: User) {
+    return { id, name, email, weeklySummary, createdAt };
+}
+
+/** A sessão vale se a conta existe e a senha não mudou depois que ela foi aberta. */
+export async function isSessionValid(userId: string, issuedAt: number) {
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { passwordChangedAt: true },
+    });
+    if (!user) return false;
+    // O JWT guarda o horário em segundos inteiros.
+    return issuedAt >= Math.floor((user.passwordChangedAt?.getTime() ?? 0) / 1000);
 }
 
 /**

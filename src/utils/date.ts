@@ -15,12 +15,12 @@ export function toIsoDate(date: Date): string {
 }
 
 // "Hoje" do ponto de vista de quem usa, não do servidor.
-export function todayIn(timeZone: string): string {
-    return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+export function todayIn(timeZone: string, now = new Date()): string {
+    return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
 }
 
-export function todayInBrazil(): string {
-    return todayIn("America/Sao_Paulo");
+export function todayInBrazil(now = new Date()): string {
+    return todayIn("America/Sao_Paulo", now);
 }
 
 export function addMonths(isoDate: string, months: number): string {

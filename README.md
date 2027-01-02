@@ -54,7 +54,8 @@ Segurança foi tratada como requisito desde o início, não como reboco:
 - **Senhas** nunca armazenadas em texto puro — hash com `bcrypt` (12 salt rounds)
 - **Senhas comuns ou vazadas** recusadas no cadastro com a API [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords). Só os 5 primeiros caracteres do hash SHA-1 são enviados; se o serviço não responder em 2 s, o cadastro segue sem essa checagem
 - **Confirmação de e-mail**: a conta só é criada quando a pessoa abre o link recebido (1 hora, uso único, só o hash fica no banco) e digita a senha do cadastro. Até lá o pedido fica em `PendingRegistration`, sem reservar o e-mail
-- **Sem enumeração de contas**: cadastro e reenvio do link respondem igual, exista ou não a conta; quem já tem conta é avisado por e-mail
+- **Nova senha por e-mail**: link de 1 hora e uso único. A troca encerra as sessões abertas e é avisada por e-mail
+- **Sem enumeração de contas**: cadastro, reenvio do link e pedido de nova senha respondem igual, exista ou não a conta; quem já tem conta é avisado por e-mail
 - **JWT** assinado com segredo forte, expiração de 1h, payload mínimo (`{ sub: userId }`)
 - **Validação de entrada** via Zod em todo endpoint que recebe body — bloqueia mass assignment por padrão
 - **Proteção contra IDOR**: todo recurso (`SavingsGoal`, `Contribution`) valida posse do usuário antes de qualquer leitura/escrita. Tentar acessar um recurso de outro usuário retorna `404` genérico — nunca revela que o recurso existe
@@ -95,6 +96,8 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` | `/auth/confirm` | Confirma o e-mail, cria a conta e abre a sessão |
 | `POST` | `/auth/confirm/resend` | Envia um novo link |
 | `POST` | `/auth/login` | Autentica e abre a sessão em um cookie httpOnly |
+| `POST` | `/auth/password/forgot` | Envia um link para criar uma nova senha |
+| `POST` | `/auth/password/reset` | Troca a senha pelo link e encerra as outras sessões |
 | `GET` | `/auth/google` | Inicia o login com Google (abrir no navegador) |
 | `POST` | `/auth/logout` | Encerra a sessão do navegador |
 
@@ -103,6 +106,8 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/me` | Retorna os dados do usuário logado |
+| `PATCH` | `/me` | Liga ou desliga o resumo semanal (`weeklySummary`) |
+| `POST` | `/summary/unsubscribe` | Cancela o resumo pelo link do e-mail (público) |
 
 ### Metas de economia — `SavingsGoal` (autenticado)
 
@@ -148,6 +153,11 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` | `/mcp` | Servidor MCP (Streamable HTTP) para clientes externos |
 
 Todas as rotas autenticadas aceitam o cookie de sessão (usado pelo site) ou o header `Authorization: Bearer <token>`, para clientes externos. O token é o valor do cookie `saveup_session`, criado pelo `/auth/login`; ele não vem no corpo da resposta.
+
+
+### Resumo semanal por e-mail
+
+Quem ativa recebe os lembretes às segundas-feiras, a partir das 8h de Brasília, só quando há algo a lembrar. O próprio servidor verifica a cada 15 minutos; se estava desligado, envia ao voltar. O e-mail não traz valores em dinheiro.
 
 ---
 

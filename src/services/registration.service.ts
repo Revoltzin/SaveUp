@@ -1,12 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
 import env from "../config/env";
 import AppError from "../errors/AppError";
 import { Prisma, User } from "../generated/prisma/client";
 import prisma from "../lib/prisma";
 import { comparePassword, hashPassword } from "../utils/hash";
+import { createLinkToken, hashToken } from "../utils/linkToken";
 import { sendEmail } from "./email.service";
 
-const LINK_LIFETIME = 60 * 60 * 1000; // 1 hora
 // Depois do prazo do link, o cadastro ainda espera um reenvio por este tempo.
 const PENDING_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 
@@ -14,19 +13,6 @@ interface RegistrationInput {
     name: string;
     email: string;
     password: string;
-}
-
-// O token tem 256 bits aleatórios: um hash rápido basta para o banco não guardar o link.
-function hashToken(token: string) {
-    return createHash("sha256").update(token).digest("hex");
-}
-
-function createToken() {
-    const token = randomBytes(32).toString("base64url");
-    return {
-        token,
-        data: { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_LIFETIME) },
-    };
 }
 
 // As mensagens não trazem o nome informado: quem usa o e-mail de outra pessoa poderia escrever
@@ -72,7 +58,7 @@ export async function startRegistration({ name, email, password }: RegistrationI
     const user = await prisma.user.findUnique({ where: { email } });
     if (user) return sendAccountExists(email);
 
-    const { token, data } = createToken();
+    const { token, data } = createLinkToken();
     await prisma.pendingRegistration.create({
         data: { name, email, password: hashedPassword, ...data },
     });
@@ -93,7 +79,7 @@ export async function resendConfirmation(email: string, password: string) {
     const isMatch = await comparePassword(password, pending?.password ?? null);
     if (!pending || !isMatch) return;
 
-    const { token, data } = createToken();
+    const { token, data } = createLinkToken();
     // updateMany não falha se o cadastro foi confirmado enquanto isso.
     const { count } = await prisma.pendingRegistration.updateMany({
         where: { id: pending.id },

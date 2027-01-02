@@ -1,5 +1,13 @@
 import { Router } from "express";
-import { confirm, login, logout, register, resend } from "../controllers/auth.controller";
+import {
+    changeForgottenPassword,
+    confirm,
+    forgotPassword,
+    login,
+    logout,
+    register,
+    resend,
+} from "../controllers/auth.controller";
 import { googleCallback, googleStart } from "../controllers/google.controller";
 import rateLimiterAuth from "../middlewares/rateLimiterAuth";
 
@@ -146,6 +154,61 @@ authRoutes.post("/confirm/resend", rateLimiterAuth, resend);
  *               $ref: '#/components/schemas/Error'
  */
 authRoutes.post("/login", rateLimiterAuth, login);
+
+/**
+ * @openapi
+ * /auth/password/forgot:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Envia um link para criar uma nova senha
+ *     description: A resposta é a mesma, exista ou não uma conta com o e-mail.
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       202:
+ *         description: Pedido recebido
+ */
+authRoutes.post("/password/forgot", rateLimiterAuth, forgotPassword);
+
+/**
+ * @openapi
+ * /auth/password/reset:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Troca a senha pelo link do e-mail, encerra as outras sessões e abre uma nova
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, password]
+ *             properties:
+ *               token:
+ *                 type: string
+ *                 description: Parte do link depois de #
+ *               password:
+ *                 type: string
+ *                 minLength: 8
+ *                 description: Mesmas regras do cadastro
+ *     responses:
+ *       204:
+ *         description: Senha alterada; a sessão vem no cookie saveup_session
+ *       400:
+ *         description: Link inválido ou expirado, ou senha recusada (com o campo em errors)
+ */
+authRoutes.post("/password/reset", rateLimiterAuth, changeForgottenPassword);
 
 /**
  * @openapi

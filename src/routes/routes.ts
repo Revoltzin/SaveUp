@@ -1,6 +1,7 @@
 import { Router } from "express";
 import authRoutes from "./auth.routes";
 import userRoutes from "./user.routes";
+import summaryRoutes from "./summary.routes";
 import savingsGoalRoutes from "./savingsGoal.routes";
 import categoryRoutes from "./category.routes";
 import transactionRoutes from "./transaction.routes";
@@ -13,6 +14,7 @@ const routes = Router();
 
 routes.use("/auth", authRoutes);
 routes.use(userRoutes);
+routes.use("/summary", summaryRoutes);
 routes.use("/goals", savingsGoalRoutes);
 routes.use("/categories", categoryRoutes);
 routes.use("/transactions", transactionRoutes);

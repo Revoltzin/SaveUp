@@ -94,6 +94,13 @@ export function SignIn() {
                     }}
                     error={errors.password}
                 />
+                <Link
+                    to="/esqueci-senha"
+                    state={{ email }}
+                    className="-my-3 self-start py-3 text-sm font-medium text-green-line transition-colors hover:text-paper"
+                >
+                    Esqueci minha senha
+                </Link>
                 {errors.form && (
                     <p role="alert" className="text-sm leading-relaxed text-alert">
                         {errors.form}

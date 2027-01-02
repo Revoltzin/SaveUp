@@ -14,5 +14,7 @@
         "skipLibCheck": true,
         "noEmit": true
     },
-    "include": ["src", "vite.config.ts"]
+    // Os testes usam o Vitest da raiz, que não existe aqui no build.
+    "include": ["src", "vite.config.ts"],
+    "exclude": ["src/**/*.test.ts"]
 }
