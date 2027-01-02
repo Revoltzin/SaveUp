@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { me, updateMe } from "../controllers/user.controller";
+import { deleteMe, me, updateMe } from "../controllers/user.controller";
 import { authJwt } from "../middlewares/authMiddleware";
+import rateLimiterAuth from "../middlewares/rateLimiterAuth";
 
 const userRoutes = Router();
 
@@ -54,5 +55,33 @@ userRoutes.get("/me", authJwt, me);
  *               $ref: '#/components/schemas/User'
  */
 userRoutes.patch("/me", authJwt, updateMe);
+
+/**
+ * @openapi
+ * /me/delete:
+ *   post:
+ *     tags: [User]
+ *     summary: Exclui a conta e todos os dados dela, sem volta
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               password:
+ *                 type: string
+ *                 description: Obrigatória em contas com senha
+ *               email:
+ *                 type: string
+ *                 description: Obrigatório em contas só do Google
+ *     responses:
+ *       204:
+ *         description: Conta excluída
+ *       403:
+ *         description: Senha ou e-mail não confere; nada foi excluído
+ */
+// Com limite de tentativas: uma sessão roubada não deve servir para adivinhar a senha.
+userRoutes.post("/me/delete", rateLimiterAuth, authJwt, deleteMe);
 
 export default userRoutes;

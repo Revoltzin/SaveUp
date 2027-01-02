@@ -187,3 +187,11 @@ export function storeDismissed(ids: string[]) {
         // Navegação privada ou armazenamento cheio.
     }
 }
+
+export function clearDismissed() {
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // Sem acesso ao armazenamento, também não há o que apagar.
+    }
+}

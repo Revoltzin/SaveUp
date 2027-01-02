@@ -3,7 +3,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { AppHeader } from "../components/AppHeader";
-import { secondaryButton } from "../components/buttonStyles";
+import { dangerButton, secondaryButton } from "../components/buttonStyles";
+import { DeleteAccountDialog } from "../components/DeleteAccountDialog";
 import { LoadError } from "../components/feedback";
 import { TextField } from "../components/TextField";
 import { WeeklySummary } from "../components/WeeklySummary";
@@ -40,6 +41,7 @@ export function Profile() {
                                 </Link>
                             </Section>
                             <Logout />
+                            <DeleteAccount user={user.data} />
                         </>
                     )}
                 </main>
@@ -188,5 +190,25 @@ function Logout() {
                 </p>
             )}
         </div>
+    );
+}
+
+function DeleteAccount({ user }: { user: User }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Section id="excluir" title="Excluir conta">
+            <p className="mt-2 leading-relaxed text-paper/80">
+                Apaga sua conta e tudo o que você registrou no SaveUp. Não dá para desfazer.
+            </p>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className={`${dangerButton} mt-5 max-sm:w-full`}
+            >
+                Excluir minha conta
+            </button>
+            {open && <DeleteAccountDialog user={user} onClose={() => setOpen(false)} />}
+        </Section>
     );
 }

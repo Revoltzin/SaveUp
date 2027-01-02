@@ -31,6 +31,7 @@ const swaggerSpec = swaggerJSDoc({
                         id: { type: "string", format: "uuid" },
                         name: { type: "string" },
                         email: { type: "string", format: "email" },
+                        hasPassword: { type: "boolean" },
                         weeklySummary: { type: "boolean" },
                         createdAt: { type: "string", format: "date-time" },
                     },

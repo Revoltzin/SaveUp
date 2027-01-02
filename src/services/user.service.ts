@@ -4,8 +4,8 @@ import AppError from "../errors/AppError";
 import { GoogleProfile } from "./google.service";
 
 /** Só o que o site pode ver: um campo novo no banco não aparece aqui sozinho. */
-export function toPublicUser({ id, name, email, weeklySummary, createdAt }: User) {
-    return { id, name, email, weeklySummary, createdAt };
+export function toPublicUser({ id, name, email, password, weeklySummary, createdAt }: User) {
+    return { id, name, email, hasPassword: password !== null, weeklySummary, createdAt };
 }
 
 /** A sessão vale se a conta existe e a senha não mudou depois que ela foi aberta. */

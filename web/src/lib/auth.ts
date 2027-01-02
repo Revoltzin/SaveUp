@@ -5,6 +5,8 @@ export interface User {
     id: string;
     name: string;
     email: string;
+    /** Falso em contas criadas pelo Google que ainda não têm senha. */
+    hasPassword: boolean;
     /** Recebe os lembretes por e-mail às segundas-feiras. */
     weeklySummary: boolean;
 }
@@ -48,6 +50,11 @@ export function getCurrentUser() {
 
 export function updateName(name: string) {
     return patch<User>("/me", { name });
+}
+
+/** Apaga a conta e todos os dados. Pede a senha ou, sem senha, o e-mail. */
+export function deleteAccount(confirmation: { password: string } | { email: string }) {
+    return post<null>("/me/delete", confirmation);
 }
 
 export function setWeeklySummary(weeklySummary: boolean) {

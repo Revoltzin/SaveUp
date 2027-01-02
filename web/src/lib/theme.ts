@@ -36,3 +36,12 @@ export function saveTheme(id: ThemeId) {
         // Navegação privada ou armazenamento cheio: vale até recarregar.
     }
 }
+
+export function clearTheme() {
+    applyTheme(DEFAULT.id);
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // Sem acesso ao armazenamento, também não há o que apagar.
+    }
+}

@@ -55,6 +55,7 @@ Segurança foi tratada como requisito desde o início, não como reboco:
 - **Senhas comuns ou vazadas** recusadas no cadastro com a API [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords). Só os 5 primeiros caracteres do hash SHA-1 são enviados; se o serviço não responder em 2 s, o cadastro segue sem essa checagem
 - **Confirmação de e-mail**: a conta só é criada quando a pessoa abre o link recebido (1 hora, uso único, só o hash fica no banco) e digita a senha do cadastro. Até lá o pedido fica em `PendingRegistration`, sem reservar o e-mail
 - **Nova senha por e-mail**: link de 1 hora e uso único. A troca encerra as sessões abertas e é avisada por e-mail
+- **Exclusão de conta**: apaga todos os dados da pessoa em uma única transação. Um teste confere todas as tabelas do banco, inclusive as que forem criadas depois
 - **Sem enumeração de contas**: cadastro, reenvio do link e pedido de nova senha respondem igual, exista ou não a conta; quem já tem conta é avisado por e-mail
 - **JWT** assinado com segredo forte, expiração de 1h, payload mínimo (`{ sub: userId }`)
 - **Validação de entrada** via Zod em todo endpoint que recebe body — bloqueia mass assignment por padrão
@@ -107,6 +108,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 |---|---|---|
 | `GET` | `/me` | Retorna os dados do usuário logado |
 | `PATCH` | `/me` | Atualiza o nome (`name`) e liga ou desliga o resumo semanal (`weeklySummary`) |
+| `POST` | `/me/delete` | Exclui a conta e todos os dados dela (pede a senha ou, em contas só do Google, o e-mail) |
 | `POST` | `/summary/unsubscribe` | Cancela o resumo pelo link do e-mail (público) |
 
 ### Metas de economia — `SavingsGoal` (autenticado)
