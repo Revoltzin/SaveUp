@@ -1,10 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import app from "../src/app";
+import app from "./server";
 import { serveWeb } from "../src/middlewares/serveWeb";
 
 describe("Requisições inválidas", () => {
@@ -34,15 +35,19 @@ describe("Endereços e cabeçalhos", () => {
 
 describe("Entrega do site", () => {
     const directory = mkdtempSync(path.join(tmpdir(), "saveup-web-"));
-    const site = express().use(serveWeb(directory));
+    const site = createServer(express().use(serveWeb(directory)));
 
-    beforeAll(() => {
+    beforeAll(async () => {
+        await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", resolve));
         mkdirSync(path.join(directory, "assets"));
         writeFileSync(path.join(directory, "index.html"), "<h1>SaveUp</h1>");
         writeFileSync(path.join(directory, "assets/app-123.js"), "1");
     });
 
-    afterAll(() => rmSync(directory, { recursive: true }));
+    afterAll(() => {
+        site.close();
+        rmSync(directory, { recursive: true });
+    });
 
     it("entrega a página em qualquer rota do site, sem guardá-la em cache", async () => {
         for (const url of ["/", "/inicio", "/metas/abc"]) {

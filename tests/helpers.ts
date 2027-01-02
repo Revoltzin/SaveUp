@@ -1,5 +1,5 @@
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 
 export async function createUserAndLogin(email: string) {
     await request(app).post("/auth/register").send({
@@ -13,7 +13,21 @@ export async function createUserAndLogin(email: string) {
         password: "senha12345",
     });
 
-    return loginRes.body.token as string;
+    return sessionToken(loginRes);
+}
+
+/** O login entrega o JWT só no cookie httpOnly. */
+export function sessionToken(res: request.Response) {
+    const cookies = res.get("Set-Cookie") ?? [];
+    return /saveup_session=([^;]+)/.exec(cookies.join("\n"))?.[1] ?? "";
+}
+
+/** Dia AAAA-MM-DD, contado a partir de hoje no fuso informado. */
+export function daysFromToday(days: number, timeZone = "America/Sao_Paulo") {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+    const date = new Date(`${today}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
 }
 
 export async function createGoal(token: string, overrides: Record<string, unknown> = {}) {

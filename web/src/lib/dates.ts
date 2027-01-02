@@ -20,6 +20,11 @@ export function today() {
     return new Intl.DateTimeFormat("en-CA").format(new Date());
 }
 
+/** Fuso de quem está usando, já pronto para a URL. */
+export function timeZoneParam() {
+    return `timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`;
+}
+
 /** `month` no formato AAAA-MM. */
 export function shiftMonth(month: string, offset: number) {
     const [year = 0, index = 1] = month.split("-").map(Number);

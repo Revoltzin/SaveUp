@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 import { ApiError, patch, post, request } from "./api";
 import { toCents } from "./money";
 
@@ -39,10 +41,22 @@ export interface TransactionInput {
     category: { id: string } | { name: string };
 }
 
-/** Mais recentes primeiro; no mesmo dia, vale a ordem de registro. */
-export async function listTransactions(): Promise<Transaction[]> {
-    const transactions = await request<ApiTransaction[]>("/transactions");
-    return transactions
+export interface MonthTransactions {
+    month: string;
+    items: Transaction[];
+}
+
+export function monthQuery(month: string) {
+    return queryOptions({
+        queryKey: ["transactions", month],
+        queryFn: () => listTransactions(month),
+    });
+}
+
+/** Mais recentes primeiro; no mesmo dia, vale a ordem de registro. `month` no formato AAAA-MM. */
+async function listTransactions(month: string): Promise<MonthTransactions> {
+    const transactions = await request<ApiTransaction[]>(`/transactions?month=${month}`);
+    const items = transactions
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
         .map((transaction) => ({
             id: transaction.id,
@@ -52,6 +66,7 @@ export async function listTransactions(): Promise<Transaction[]> {
             description: transaction.description ?? "",
             day: transaction.date.slice(0, 10),
         }));
+    return { month, items };
 }
 
 export interface CategorySpending {

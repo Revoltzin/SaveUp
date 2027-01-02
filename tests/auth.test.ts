@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import bcrypt from "bcrypt";
+import { describe, it, expect, vi } from "vitest";
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 
 const credentials = {
     name: "Jane Doe",
@@ -41,7 +42,7 @@ describe("POST /auth/register", () => {
 });
 
 describe("POST /auth/login", () => {
-    it("retorna um token para credenciais válidas", async () => {
+    it("abre a sessão só no cookie httpOnly, sem token no corpo", async () => {
         await request(app).post("/auth/register").send(credentials);
 
         const res = await request(app).post("/auth/login").send({
@@ -49,8 +50,9 @@ describe("POST /auth/login", () => {
             password: credentials.password,
         });
 
-        expect(res.status).toBe(200);
-        expect(typeof res.body.token).toBe("string");
+        expect(res.status).toBe(204);
+        expect(res.text).toBe("");
+        expect(res.get("Set-Cookie")?.join()).toMatch(/saveup_session=[^;]+;.*HttpOnly/);
     });
 
     it("rejeita senha errada com 401", async () => {
@@ -71,5 +73,17 @@ describe("POST /auth/login", () => {
         });
 
         expect(res.status).toBe(401);
+    });
+
+    it("compara a senha mesmo sem conta, para o tempo não revelar quem tem cadastro", async () => {
+        const compare = vi.spyOn(bcrypt, "compare");
+
+        const res = await request(app)
+            .post("/auth/login")
+            .send({ email: "ninguem@example.com", password: "qualquer-coisa" });
+
+        expect(res.body.message).toBe("Invalid credentials");
+        expect(compare).toHaveBeenCalledOnce();
+        compare.mockRestore();
     });
 });

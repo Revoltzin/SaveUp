@@ -5,12 +5,13 @@ import "./index.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { createBrowserRouter, RouterProvider } from "react-router";
 
 import { createQueryClient } from "./lib/queryClient";
 import { Budgets } from "./pages/Budgets";
 import { Dashboard } from "./pages/Dashboard";
 import { GoalDetail } from "./pages/GoalDetail";
+import { NotFound } from "./pages/NotFound";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { Transactions } from "./pages/Transactions";
@@ -24,7 +25,7 @@ const router = createBrowserRouter([
     { path: "/metas/:id", element: <GoalDetail /> },
     { path: "/movimentacoes", element: <Transactions /> },
     { path: "/orcamentos", element: <Budgets /> },
-    { path: "*", element: <Navigate to="/" replace /> },
+    { path: "*", element: <NotFound /> },
 ]);
 
 const queryClient = createQueryClient(() => router.navigate("/entrar", { replace: true }));

@@ -1,4 +1,5 @@
 import { request } from "./api";
+import { timeZoneParam } from "./dates";
 
 export interface Streak {
     current: number;
@@ -10,6 +11,5 @@ export interface Streak {
 }
 
 export function getStreak() {
-    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    return request<Streak>(`/streak?timeZone=${encodeURIComponent(timeZone)}`);
+    return request<Streak>(`/streak?${timeZoneParam()}`);
 }

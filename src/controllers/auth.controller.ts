@@ -18,14 +18,11 @@ export async function login(req: Request, res: Response) {
 
     const user = await findUserByEmail(email);
     // Contas criadas pelo Google não têm senha.
-    if (!user?.password) throw new AppError(401, "Invalid credentials");
+    const isMatch = await comparePassword(password, user?.password ?? null);
+    if (!user || !isMatch) throw new AppError(401, "Invalid credentials");
 
-    const isMatch = await comparePassword(password, user.password);
-    if (!isMatch) throw new AppError(401, "Invalid credentials");
-
-    const token = startSession(res, user.id);
-
-    res.json({ token });
+    startSession(res, user.id);
+    res.status(204).end();
 }
 
 export function logout(_req: Request, res: Response) {

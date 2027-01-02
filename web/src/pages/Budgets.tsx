@@ -8,7 +8,7 @@ import { LoadError, Notice } from "../components/feedback";
 import { listBudgets } from "../lib/budgets";
 import { formatMonth, today } from "../lib/dates";
 import { formatMoney } from "../lib/money";
-import { listCategories, listTransactions, spendingByCategory } from "../lib/transactions";
+import { listCategories, monthQuery, spendingByCategory } from "../lib/transactions";
 
 interface CategoryBudget {
     categoryId: string;
@@ -24,7 +24,8 @@ interface LimitedBudget extends CategoryBudget {
 const hasLimit = (item: CategoryBudget): item is LimitedBudget => item.limit !== undefined;
 
 export function Budgets() {
-    const transactions = useQuery({ queryKey: ["transactions"], queryFn: listTransactions });
+    const month = today().slice(0, 7);
+    const transactions = useQuery(monthQuery(month));
     const categories = useQuery({ queryKey: ["categories"], queryFn: listCategories });
     const budgets = useQuery({ queryKey: ["budgets"], queryFn: listBudgets });
 
@@ -32,16 +33,15 @@ export function Budgets() {
     const [notice, setNotice] = useState("");
 
     const error = transactions.error ?? categories.error ?? budgets.error;
-    const month = today().slice(0, 7);
 
     let items: CategoryBudget[] | undefined;
     if (transactions.data && categories.data && budgets.data) {
         const limits = budgets.data;
         const spent = new Map(
-            spendingByCategory(
-                transactions.data.filter(({ day }) => day.startsWith(month)),
-                new Map(),
-            ).map(({ categoryId, amount }) => [categoryId, amount]),
+            spendingByCategory(transactions.data.items, new Map()).map(({ categoryId, amount }) => [
+                categoryId,
+                amount,
+            ]),
         );
         items = categories.data
             .filter(({ id, type }) => type === "EXPENSE" || limits[id] !== undefined)

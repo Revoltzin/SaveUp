@@ -69,7 +69,18 @@ export async function getCategoryById(id: string, userId: string) {
 }
 
 export async function updateCategory(id: string, userId: string, data: UpdateCategoryInput) {
-    await getCategoryById(id, userId);
+    const category = await getCategoryById(id, userId);
+
+    // Os lançamentos e limites já ligados à categoria ficariam com o tipo errado.
+    if (data.type !== undefined && data.type !== category.type) {
+        const [transactions, budgets] = await Promise.all([
+            prisma.transaction.count({ where: { categoryId: id } }),
+            prisma.budget.count({ where: { categoryId: id } }),
+        ]);
+        if (transactions + budgets > 0) {
+            throw new AppError(409, "Category type cannot change while it has linked records");
+        }
+    }
 
     return prisma.category.update({
         where: { id },

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { formatDay, today } from "../lib/dates";
+import { MAX_DESCRIPTION } from "../lib/limits";
 import { formatMoney } from "../lib/money";
 import {
     createCategory,
@@ -207,7 +208,7 @@ export function TransactionFormDialog({
                 <TextField
                     label="Descrição (opcional)"
                     autoComplete="off"
-                    maxLength={120}
+                    maxLength={MAX_DESCRIPTION}
                     value={description}
                     onChange={(event) => setDescription(event.target.value)}
                 />

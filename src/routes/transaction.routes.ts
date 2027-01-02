@@ -62,6 +62,11 @@ transactionRoutes.post("/", authJwt, create);
  *   get:
  *     tags: [Transaction]
  *     summary: Lista as transações do usuário autenticado
+ *     parameters:
+ *       - in: query
+ *         name: month
+ *         description: Só as transações deste mês (AAAA-MM). Sem ele, lista todas.
+ *         schema: { type: string, example: 2027-01 }
  *     responses:
  *       200:
  *         description: Lista de transações, da mais recente para a mais antiga

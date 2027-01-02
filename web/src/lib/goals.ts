@@ -1,4 +1,5 @@
 import { ApiError, patch, post, request } from "./api";
+import { timeZoneParam } from "./dates";
 import { toCents } from "./money";
 
 interface ApiGoal {
@@ -53,7 +54,7 @@ export async function getGoal(id: string): Promise<Goal> {
 }
 
 export function createGoal({ name, target, deadline }: GoalInput) {
-    return post<ApiGoal>("/goals", {
+    return post<ApiGoal>(`/goals?${timeZoneParam()}`, {
         name,
         targetAmount: target / 100,
         ...(deadline && { deadline }),
@@ -61,7 +62,7 @@ export function createGoal({ name, target, deadline }: GoalInput) {
 }
 
 export function updateGoal(id: string, { name, target, deadline }: GoalInput) {
-    return patch<ApiGoal>(`/goals/${id}`, {
+    return patch<ApiGoal>(`/goals/${id}?${timeZoneParam()}`, {
         name,
         targetAmount: target / 100,
         deadline: deadline || null,

@@ -56,7 +56,7 @@ authRoutes.post("/register", rateLimiterAuth, register);
  * /auth/login:
  *   post:
  *     tags: [Auth]
- *     summary: Autentica e retorna um JWT
+ *     summary: Autentica e abre a sessão em um cookie httpOnly
  *     security: []
  *     requestBody:
  *       required: true
@@ -72,15 +72,8 @@ authRoutes.post("/register", rateLimiterAuth, register);
  *               password:
  *                 type: string
  *     responses:
- *       200:
- *         description: Login bem-sucedido
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 token:
- *                   type: string
+ *       204:
+ *         description: Login bem-sucedido; a sessão vem no cookie saveup_session
  *       400:
  *         description: Erro de validação
  *         content:

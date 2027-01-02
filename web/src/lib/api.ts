@@ -51,5 +51,8 @@ export function generalErrorMessage(error: unknown): string {
     if (error instanceof ApiError && error.status === 429) {
         return "Muitas tentativas seguidas. Aguarde 15 minutos e tente de novo.";
     }
+    if (error instanceof ApiError && error.status === 400) {
+        return "Algum dado não foi aceito. Confira os campos e tente de novo.";
+    }
     return "Não conseguimos falar com o servidor. Tente de novo em instantes.";
 }

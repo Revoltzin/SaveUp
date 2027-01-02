@@ -1,6 +1,11 @@
 import "./loadTestEnv";
-import { beforeEach, afterAll } from "vitest";
+import { afterAll, beforeAll, beforeEach } from "vitest";
 import prisma from "../src/lib/prisma";
+import server from "./server";
+
+beforeAll(async () => {
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+});
 
 beforeEach(async () => {
     await prisma.contribution.deleteMany();
@@ -12,5 +17,6 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+    server.close();
     await prisma.$disconnect();
 });

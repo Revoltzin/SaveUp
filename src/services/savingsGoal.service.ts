@@ -1,12 +1,15 @@
 import prisma from "../lib/prisma";
 import AppError from "../errors/AppError";
 import { GoalStatus } from "../generated/prisma/client";
+import { toIsoDate, todayIn } from "../utils/date";
 
 interface CreateSavingsGoalInput {
     userId: string;
     name: string;
     targetAmount: number;
     deadline?: Date | undefined;
+    /** Fuso de quem cria a meta: o prazo precisa ser depois de hoje. */
+    timeZone: string;
 }
 
 interface UpdateSavingsGoalInput {
@@ -16,12 +19,21 @@ interface UpdateSavingsGoalInput {
     status?: GoalStatus | undefined;
 }
 
+function assertFutureDeadline(deadline: Date, timeZone: string) {
+    if (toIsoDate(deadline) <= todayIn(timeZone)) {
+        throw new AppError(400, "Deadline must be tomorrow or later");
+    }
+}
+
 export async function createSavingsGoal({
     userId,
     name,
     targetAmount,
     deadline,
+    timeZone,
 }: CreateSavingsGoalInput) {
+    if (deadline) assertFutureDeadline(deadline, timeZone);
+
     return prisma.savingsGoal.create({
         data: { userId, name, targetAmount, deadline: deadline ?? null },
     });
@@ -44,8 +56,18 @@ export async function getSavingsGoalById(id: string, userId: string) {
     return goal;
 }
 
-export async function updateSavingsGoal(id: string, userId: string, data: UpdateSavingsGoalInput) {
-    await getSavingsGoalById(id, userId);
+export async function updateSavingsGoal(
+    id: string,
+    userId: string,
+    data: UpdateSavingsGoalInput,
+    timeZone: string,
+) {
+    const goal = await getSavingsGoalById(id, userId);
+
+    // Um prazo que já venceu pode ser reenviado sem mudança ao editar o resto da meta.
+    const isSameDeadline =
+        data.deadline && goal.deadline && toIsoDate(data.deadline) === toIsoDate(goal.deadline);
+    if (data.deadline && !isSameDeadline) assertFutureDeadline(data.deadline, timeZone);
 
     return prisma.savingsGoal.update({
         where: { id },

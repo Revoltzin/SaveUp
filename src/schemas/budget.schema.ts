@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { MAX_TRANSACTION_AMOUNT, money } from "./common";
 
-// Limites da coluna Decimal(12, 2).
 export const setBudgetSchema = z.object({
-    amount: z.number().min(0.01).max(9_999_999_999.99),
+    amount: money(MAX_TRANSACTION_AMOUNT),
 });

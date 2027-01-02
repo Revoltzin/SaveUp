@@ -1,3 +1,4 @@
+import { timeZoneQuerySchema } from "../schemas/common";
 import { createSavingsGoalSchema, updateSavingsGoalSchema } from "../schemas/savingsGoal.schema";
 import {
     createSavingsGoal,
@@ -23,8 +24,9 @@ export async function create(req: Request, res: Response) {
     if (!userId) throw new AppError(401, "Not authenticated");
 
     const { name, targetAmount, deadline } = createSavingsGoalSchema.parse(req.body);
+    const { timeZone } = timeZoneQuerySchema.parse(req.query);
 
-    const goal = await createSavingsGoal({ userId, name, targetAmount, deadline });
+    const goal = await createSavingsGoal({ userId, name, targetAmount, deadline, timeZone });
 
     res.status(201).json(await withCurrentAmount(goal, userId));
 }
@@ -61,8 +63,9 @@ export async function update(req: Request<{ id: string }>, res: Response) {
     const { id } = req.params;
 
     const data = updateSavingsGoalSchema.parse(req.body);
+    const { timeZone } = timeZoneQuerySchema.parse(req.query);
 
-    const updatedGoal = await updateSavingsGoal(id, userId, data);
+    const updatedGoal = await updateSavingsGoal(id, userId, data, timeZone);
 
     res.status(200).json(await withCurrentAmount(updatedGoal, userId));
 }

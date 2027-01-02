@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma";
 import AppError from "../errors/AppError";
 import { TransactionType } from "../generated/prisma/client";
+import { addMonths, startOfDay } from "../utils/date";
 import { getCategoryById } from "./category.service";
 
 interface CreateTransactionInput {
@@ -20,6 +21,13 @@ interface UpdateTransactionInput {
     date?: Date | undefined;
 }
 
+async function assertCategoryMatches(categoryId: string, userId: string, type: TransactionType) {
+    const category = await getCategoryById(categoryId, userId);
+    if (category.type !== type) {
+        throw new AppError(400, "Category type must match the transaction type");
+    }
+}
+
 export async function createTransaction({
     userId,
     categoryId,
@@ -28,16 +36,23 @@ export async function createTransaction({
     description,
     date,
 }: CreateTransactionInput) {
-    await getCategoryById(categoryId, userId);
+    await assertCategoryMatches(categoryId, userId, type);
 
     return prisma.transaction.create({
         data: { userId, categoryId, amount, type, description: description ?? null, date },
     });
 }
 
-export async function listTransactionsByUser(userId: string) {
+/** `month` no formato AAAA-MM; sem ele, lista tudo. */
+export async function listTransactionsByUser(userId: string, month?: string) {
+    const firstDay = `${month}-01`;
     return prisma.transaction.findMany({
-        where: { userId },
+        where: {
+            userId,
+            ...(month !== undefined && {
+                date: { gte: startOfDay(firstDay), lt: startOfDay(addMonths(firstDay, 1)) },
+            }),
+        },
         orderBy: { date: "desc" },
     });
 }
@@ -53,10 +68,14 @@ export async function getTransactionById(id: string, userId: string) {
 }
 
 export async function updateTransaction(id: string, userId: string, data: UpdateTransactionInput) {
-    await getTransactionById(id, userId);
+    const current = await getTransactionById(id, userId);
 
-    if (data.categoryId !== undefined) {
-        await getCategoryById(data.categoryId, userId);
+    if (data.categoryId !== undefined || data.type !== undefined) {
+        await assertCategoryMatches(
+            data.categoryId ?? current.categoryId,
+            userId,
+            data.type ?? current.type,
+        );
     }
 
     return prisma.transaction.update({

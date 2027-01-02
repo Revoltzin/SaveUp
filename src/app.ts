@@ -24,7 +24,8 @@ app.get("/health", (_req, res) => {
 });
 
 // Em produção, o site e a API têm o mesmo endereço; o CORS só serve ao Swagger.
-if (!isProduction) app.use(cors({ origin: `http://localhost:${env.DOCS_PORT}` }));
+if (!isProduction)
+    app.use(cors({ origin: `http://localhost:${env.DOCS_PORT}`, credentials: true }));
 
 const api = express.Router();
 api.use(rateLimiterGlobal, express.json(), cookieParser(), routes);

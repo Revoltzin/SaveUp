@@ -88,7 +88,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | Método | Rota | Descrição |
 |---|---|---|
 | `POST` | `/auth/register` | Cria uma conta |
-| `POST` | `/auth/login` | Autentica, abre a sessão (cookie) e retorna um JWT |
+| `POST` | `/auth/login` | Autentica e abre a sessão em um cookie httpOnly |
 | `GET` | `/auth/google` | Inicia o login com Google (abrir no navegador) |
 | `POST` | `/auth/logout` | Encerra a sessão do navegador |
 
@@ -124,7 +124,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` `GET` | `/categories` | Cria / lista categorias |
 | `POST` | `/categories/defaults` | Cria as categorias iniciais de quem ainda não tem nenhuma |
 | `GET` `PATCH` `DELETE` | `/categories/:id` | Detalha / atualiza / remove uma categoria |
-| `POST` `GET` | `/transactions` | Registra / lista transações |
+| `POST` `GET` | `/transactions` | Registra / lista transações (aceita `?month=AAAA-MM`) |
 | `GET` `PATCH` `DELETE` | `/transactions/:id` | Detalha / atualiza / remove uma transação |
 
 ### Orçamentos — `Budget` (autenticado)
@@ -141,7 +141,7 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 | `POST` | `/agent/chat` | Conversa com o assistente financeiro |
 | `POST` | `/mcp` | Servidor MCP (Streamable HTTP) para clientes externos |
 
-Todas as rotas autenticadas aceitam o cookie de sessão (usado pelo site) ou o header `Authorization: Bearer <token>`, obtido via `/auth/login`.
+Todas as rotas autenticadas aceitam o cookie de sessão (usado pelo site) ou o header `Authorization: Bearer <token>`, para clientes externos. O token é o valor do cookie `saveup_session`, criado pelo `/auth/login`; ele não vem no corpo da resposta.
 
 ---
 
@@ -169,8 +169,11 @@ O agente e os clientes externos usam o mesmo servidor MCP (`src/mcp/server.ts`),
 **Conversa:** o servidor não guarda o histórico. O app reenvia as mensagens anteriores em `history`:
 
 ```bash
-curl -X POST http://localhost:3000/agent/chat \
-  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+curl -c cookies.txt -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" -d '{"email": "voce@exemplo.com", "password": "sua-senha"}'
+
+curl -b cookies.txt -X POST http://localhost:3000/agent/chat \
+  -H "Content-Type: application/json" \
   -d '{"message": "Onde estou gastando mais este mês?", "history": []}'
 ```
 

@@ -17,7 +17,6 @@ export const cookieOptions: CookieOptions = {
 export function startSession(res: Response, userId: string) {
     const token = signToken({ sub: userId });
     res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: ONE_HOUR });
-    return token;
 }
 
 export function endSession(res: Response) {

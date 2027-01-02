@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 import prisma from "../src/lib/prisma";
-import { createUserAndLogin, createGoal } from "./helpers";
+import { createUserAndLogin, createGoal, daysFromToday } from "./helpers";
 
 describe("Ciclo de vida completo de uma SavingsGoal", () => {
     it("cria, lista, busca, atualiza e deleta uma meta", async () => {
@@ -129,7 +129,7 @@ describe("Validação de SavingsGoal", () => {
 
     it("permite limpar o deadline enviando null, sem virar epoch", async () => {
         const token = await createUserAndLogin("user@example.com");
-        const goalId = await createGoal(token, { deadline: "2027-01-01" });
+        const goalId = await createGoal(token, { deadline: daysFromToday(30) });
 
         const res = await request(app)
             .patch(`/goals/${goalId}`)

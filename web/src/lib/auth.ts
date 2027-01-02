@@ -1,4 +1,4 @@
-import { post, request } from "./api";
+import { ApiError, post, request } from "./api";
 
 export interface User {
     id: string;
@@ -11,8 +11,8 @@ export function registerUser(input: { name: string; email: string; password: str
 }
 
 export function loginUser(input: { email: string; password: string }) {
-    // A sessão fica em um cookie httpOnly; o token da resposta serve a outros clientes.
-    return post<unknown>("/auth/login", input);
+    // A sessão fica em um cookie httpOnly, que o código da página não consegue ler.
+    return post<null>("/auth/login", input);
 }
 
 export function logoutUser() {
@@ -21,6 +21,17 @@ export function logoutUser() {
 
 export function getCurrentUser() {
     return request<User>("/me");
+}
+
+/** Não falha sem sessão, para páginas que servem a quem entrou e a quem não entrou. */
+export async function hasSession() {
+    try {
+        await getCurrentUser();
+        return true;
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return false;
+        throw error;
+    }
 }
 
 export function emailError(email: string): string | undefined {

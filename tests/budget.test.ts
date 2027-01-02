@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 import { createCategory, createUserAndLogin } from "./helpers";
 
 function list(token: string) {

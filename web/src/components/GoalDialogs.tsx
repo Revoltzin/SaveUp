@@ -12,6 +12,7 @@ import {
     type Goal,
     type GoalInput,
 } from "../lib/goals";
+import { MAX_GOAL_NAME } from "../lib/limits";
 import { milestoneReached } from "../lib/milestones";
 import { formatMoney } from "../lib/money";
 import { Dialog } from "./Dialog";
@@ -70,6 +71,7 @@ export function GoalFormDialog({ goal, onClose, onDone }: DialogActions & { goal
                     placeholder="Viagem, reserva, casa"
                     autoComplete="off"
                     autoFocus
+                    maxLength={MAX_GOAL_NAME}
                     value={name}
                     onChange={(event) => {
                         setName(event.target.value);

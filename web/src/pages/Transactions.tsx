@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -11,7 +11,7 @@ import { formatDay, formatMonth, shiftMonth, today } from "../lib/dates";
 import { formatMoney } from "../lib/money";
 import {
     listCategories,
-    listTransactions,
+    monthQuery,
     spendingByCategory,
     type Transaction,
     type TransactionType,
@@ -20,12 +20,16 @@ import {
 type DialogState = "create" | { action: "edit" | "delete"; transaction: Transaction };
 
 export function Transactions() {
-    const transactions = useQuery({ queryKey: ["transactions"], queryFn: listTransactions });
     const categories = useQuery({ queryKey: ["categories"], queryFn: listCategories });
 
     const [params, setParams] = useSearchParams();
     const requested = params.get("mes") ?? "";
     const month = /^20\d{2}-(0[1-9]|1[0-2])$/.test(requested) ? requested : today().slice(0, 7);
+    // Até o novo mês chegar, a tela inteira continua no anterior, sem misturar os dois.
+    const transactions = useQuery({
+        ...monthQuery(month),
+        placeholderData: keepPreviousData,
+    });
     const showMonth = (next: string) => setParams({ mes: next }, { replace: true });
 
     const [dialog, setDialog] = useState<DialogState>();
@@ -46,8 +50,8 @@ export function Transactions() {
         setNotice(message);
     };
 
-    const inMonth = transactions.data?.filter(({ day }) => day.startsWith(month)) ?? [];
-    const spending = spendingByCategory(inMonth, names);
+    const { month: shownMonth = month, items = [] } = transactions.data ?? {};
+    const spending = spendingByCategory(items, names);
 
     return (
         <div className="min-h-svh bg-green-deep text-paper">
@@ -59,30 +63,29 @@ export function Transactions() {
                     {transactions.data && categories.data && (
                         <>
                             <MonthSummary
-                                month={month}
-                                transactions={inMonth}
-                                onMonthChange={(next) => {
+                                month={shownMonth}
+                                transactions={items}
+                                onMonthChange={(offset) => {
                                     setNotice("");
-                                    showMonth(next);
+                                    showMonth(shiftMonth(month, offset));
                                 }}
                                 onCreate={() => openDialog("create")}
                             />
                             {spending.length > 0 && (
-                                <SpendingByCategory key={month} spending={spending} />
+                                <SpendingByCategory key={shownMonth} spending={spending} />
                             )}
                             <section aria-labelledby="lancamentos" className="mt-16">
                                 <h2 id="lancamentos" className="pb-7 font-display text-4xl">
                                     Lançamentos
                                 </h2>
-                                {inMonth.length === 0 ? (
+                                {items.length === 0 ? (
                                     <p className="border-t border-paper/20 py-8 text-lg text-paper/80">
-                                        {transactions.data.length === 0
-                                            ? "Registre o que você ganha e gasta para ver aqui como o mês está indo."
-                                            : "Nenhum lançamento neste mês."}
+                                        Nenhum lançamento neste mês. Registre o que você ganha e
+                                        gasta para ver como ele está indo.
                                     </p>
                                 ) : (
                                     <DayList
-                                        transactions={inMonth}
+                                        transactions={items}
                                         titleOf={titleOf}
                                         categoryOf={({ categoryId }) => names.get(categoryId)}
                                         onEdit={(transaction) =>
@@ -138,7 +141,8 @@ function sumOf(transactions: Transaction[], type: TransactionType) {
 interface MonthSummaryProps {
     month: string;
     transactions: Transaction[];
-    onMonthChange: (month: string) => void;
+    /** -1 para o mês anterior, 1 para o próximo. */
+    onMonthChange: (offset: number) => void;
     onCreate: () => void;
 }
 
@@ -155,19 +159,13 @@ function MonthSummary({ month, transactions, onMonthChange, onCreate }: MonthSum
         <section className="pt-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="-ml-4 flex items-center">
-                    <MonthButton
-                        label="Mês anterior"
-                        onClick={() => onMonthChange(shiftMonth(month, -1))}
-                    >
+                    <MonthButton label="Mês anterior" onClick={() => onMonthChange(-1)}>
                         ←
                     </MonthButton>
                     <h1 aria-live="polite" className="min-w-48 text-center text-lg font-medium">
                         {formatMonth(month)}
                     </h1>
-                    <MonthButton
-                        label="Próximo mês"
-                        onClick={() => onMonthChange(shiftMonth(month, 1))}
-                    >
+                    <MonthButton label="Próximo mês" onClick={() => onMonthChange(1)}>
                         →
                     </MonthButton>
                 </div>

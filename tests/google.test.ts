@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OAuth2Client } from "google-auth-library";
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 import env from "../src/config/env";
 import prisma from "../src/lib/prisma";
 
