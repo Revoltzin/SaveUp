@@ -28,6 +28,36 @@ export async function listCategoriesByUser(userId: string) {
     });
 }
 
+const DEFAULT_CATEGORIES: { name: string; type: TransactionType }[] = [
+    { name: "Moradia", type: "EXPENSE" },
+    { name: "Contas da casa", type: "EXPENSE" },
+    { name: "Mercado", type: "EXPENSE" },
+    { name: "Transporte", type: "EXPENSE" },
+    { name: "Saúde", type: "EXPENSE" },
+    { name: "Educação", type: "EXPENSE" },
+    { name: "Lazer", type: "EXPENSE" },
+    { name: "Outras despesas", type: "EXPENSE" },
+    { name: "Salário", type: "INCOME" },
+    { name: "Renda extra", type: "INCOME" },
+    { name: "Outras receitas", type: "INCOME" },
+];
+
+/** Cria as categorias iniciais só para quem ainda não tem nenhuma. */
+export async function ensureDefaultCategories(userId: string) {
+    await prisma.$transaction(async (tx) => {
+        // Trava a linha da pessoa: duas chamadas simultâneas não duplicam as categorias.
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+        const count = await tx.category.count({ where: { userId } });
+        if (count > 0) return;
+
+        await tx.category.createMany({
+            data: DEFAULT_CATEGORIES.map((category) => ({ ...category, userId })),
+        });
+    });
+
+    return listCategoriesByUser(userId);
+}
+
 export async function getCategoryById(id: string, userId: string) {
     const category = await prisma.category.findFirst({
         where: { id, userId },
@@ -39,7 +69,18 @@ export async function getCategoryById(id: string, userId: string) {
 }
 
 export async function updateCategory(id: string, userId: string, data: UpdateCategoryInput) {
-    await getCategoryById(id, userId);
+    const category = await getCategoryById(id, userId);
+
+    // Os lançamentos e limites já ligados à categoria ficariam com o tipo errado.
+    if (data.type !== undefined && data.type !== category.type) {
+        const [transactions, budgets] = await Promise.all([
+            prisma.transaction.count({ where: { categoryId: id } }),
+            prisma.budget.count({ where: { categoryId: id } }),
+        ]);
+        if (transactions + budgets > 0) {
+            throw new AppError(409, "Category type cannot change while it has linked records");
+        }
+    }
 
     return prisma.category.update({
         where: { id },

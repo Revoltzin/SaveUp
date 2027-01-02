@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { AuthLayout } from "../components/AuthLayout";
 import { primaryButton } from "../components/buttonStyles";
+import { ResendConfirmation } from "../components/ResendConfirmation";
 import { SocialLogin } from "../components/SocialLogin";
 import { TextField } from "../components/TextField";
-import { ApiError, emailError, generalErrorMessage, loginUser } from "../lib/auth";
+import { ApiError, generalErrorMessage } from "../lib/api";
+import { emailError, loginUser } from "../lib/auth";
 
 /** Motivos enviados pela API quando o login com Google não termina. */
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -18,9 +20,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
 export function SignIn() {
     const navigate = useNavigate();
     const [params] = useSearchParams();
-    const createdEmail: string | undefined = useLocation().state?.createdEmail;
 
-    const [email, setEmail] = useState(createdEmail ?? "");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>(
         () => {
@@ -28,6 +29,8 @@ export function SignIn() {
             return message ? { form: message } : {};
         },
     );
+    // A senha está certa, mas o e-mail do cadastro ainda não foi confirmado.
+    const [unconfirmed, setUnconfirmed] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     async function submit(event: FormEvent) {
@@ -43,11 +46,13 @@ export function SignIn() {
         }
 
         setErrors({});
+        setUnconfirmed(false);
         setSubmitting(true);
         try {
             await loginUser({ email: email.trim(), password });
             navigate("/inicio", { replace: true });
         } catch (cause) {
+            if (cause instanceof ApiError && cause.status === 403) return setUnconfirmed(true);
             const wrongCredentials =
                 cause instanceof ApiError && (cause.status === 401 || cause.status === 400);
             setErrors({
@@ -60,14 +65,7 @@ export function SignIn() {
 
     return (
         <AuthLayout>
-            <h1 className="font-display text-4xl leading-tight">
-                {createdEmail ? "Conta criada" : "Boas-vindas de volta"}
-            </h1>
-            {createdEmail && (
-                <p role="status" className="mt-2 text-paper/80">
-                    Agora é só entrar com a senha que você escolheu.
-                </p>
-            )}
+            <h1 className="font-display text-4xl leading-tight">Boas-vindas de volta</h1>
             <form onSubmit={submit} noValidate className="mt-7 flex flex-col gap-5">
                 <TextField
                     label="E-mail"
@@ -79,6 +77,7 @@ export function SignIn() {
                     onChange={(event) => {
                         setEmail(event.target.value);
                         setErrors({});
+                        setUnconfirmed(false);
                     }}
                     error={errors.email}
                 />
@@ -91,9 +90,17 @@ export function SignIn() {
                     onChange={(event) => {
                         setPassword(event.target.value);
                         setErrors({});
+                        setUnconfirmed(false);
                     }}
                     error={errors.password}
                 />
+                <Link
+                    to="/esqueci-senha"
+                    state={{ email }}
+                    className="-my-3 self-start py-3 text-sm font-medium text-green-line transition-colors hover:text-paper"
+                >
+                    Esqueci minha senha
+                </Link>
                 {errors.form && (
                     <p role="alert" className="text-sm leading-relaxed text-alert">
                         {errors.form}
@@ -103,20 +110,25 @@ export function SignIn() {
                     {submitting ? "Entrando…" : "Entrar"}
                 </button>
             </form>
-            {!createdEmail && (
-                <>
-                    <SocialLogin />
-                    <p className="mt-8 text-center text-paper/75">
-                        Ainda não tem uma conta?{" "}
-                        <Link
-                            to="/cadastro"
-                            className="font-medium text-paper underline decoration-paper/45 underline-offset-4 transition-colors hover:decoration-paper"
-                        >
-                            Criar conta
-                        </Link>
+            {unconfirmed && (
+                <div className="mt-7">
+                    <p role="alert" className="mb-5 leading-relaxed">
+                        Falta confirmar seu e-mail. Abra o link que enviamos no cadastro ou peça
+                        outro.
                     </p>
-                </>
+                    <ResendConfirmation email={email} password={password} />
+                </div>
             )}
+            <SocialLogin />
+            <p className="mt-8 text-center text-paper/75">
+                Ainda não tem uma conta?{" "}
+                <Link
+                    to="/cadastro"
+                    className="font-medium text-paper underline decoration-paper/45 underline-offset-4 transition-colors hover:decoration-paper"
+                >
+                    Criar conta
+                </Link>
+            </p>
         </AuthLayout>
     );
 }

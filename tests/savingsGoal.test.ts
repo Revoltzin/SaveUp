@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import app from "../src/app";
-import { createUserAndLogin, createGoal } from "./helpers";
+import app from "./server";
+import prisma from "../src/lib/prisma";
+import { createUserAndLogin, createGoal, daysFromToday } from "./helpers";
 
 describe("Ciclo de vida completo de uma SavingsGoal", () => {
     it("cria, lista, busca, atualiza e deleta uma meta", async () => {
@@ -43,6 +44,45 @@ describe("Ciclo de vida completo de uma SavingsGoal", () => {
             .get(`/goals/${goalId}`)
             .set("Authorization", `Bearer ${token}`);
         expect(getAfterDeleteRes.status).toBe(404);
+    });
+});
+
+describe("Excluir uma meta com aportes", () => {
+    it("apaga os aportes dela e preserva os das outras metas", async () => {
+        const token = await createUserAndLogin("user@example.com");
+        const goalId = await createGoal(token);
+        const otherId = await createGoal(token);
+        for (const id of [goalId, otherId]) {
+            await request(app)
+                .post(`/goals/${id}/contributions`)
+                .set("Authorization", `Bearer ${token}`)
+                .send({ amount: 100 });
+        }
+
+        const res = await request(app)
+            .delete(`/goals/${goalId}`)
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(res.status).toBe(204);
+        const left = await prisma.contribution.findMany();
+        expect(left.map((contribution) => contribution.goalId)).toEqual([otherId]);
+    });
+
+    it("não apaga nada quando a meta é de outra pessoa", async () => {
+        const owner = await createUserAndLogin("dona@example.com");
+        const stranger = await createUserAndLogin("outra@example.com");
+        const goalId = await createGoal(owner);
+        await request(app)
+            .post(`/goals/${goalId}/contributions`)
+            .set("Authorization", `Bearer ${owner}`)
+            .send({ amount: 100 });
+
+        const res = await request(app)
+            .delete(`/goals/${goalId}`)
+            .set("Authorization", `Bearer ${stranger}`);
+
+        expect(res.status).toBe(404);
+        expect(await prisma.contribution.count()).toBe(1);
     });
 });
 
@@ -89,7 +129,7 @@ describe("Validação de SavingsGoal", () => {
 
     it("permite limpar o deadline enviando null, sem virar epoch", async () => {
         const token = await createUserAndLogin("user@example.com");
-        const goalId = await createGoal(token, { deadline: "2027-01-01" });
+        const goalId = await createGoal(token, { deadline: daysFromToday(30) });
 
         const res = await request(app)
             .patch(`/goals/${goalId}`)

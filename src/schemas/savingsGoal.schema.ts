@@ -1,14 +1,17 @@
 import { z } from "zod";
+import { calendarDate, goalName, MAX_GOAL_AMOUNT, money } from "./common";
 
-export const createSavingsGoalSchema = z.object({
-    name: z.string().min(2),
-    targetAmount: z.number().positive(),
-    deadline: z.coerce.date().optional(),
+const fields = z.object({
+    name: goalName,
+    targetAmount: money(MAX_GOAL_AMOUNT),
+    deadline: calendarDate,
 });
 
-export const updateSavingsGoalSchema = z.object({
-    name: z.string().min(2).optional(),
-    targetAmount: z.number().positive().optional(),
-    deadline: z.union([z.null(), z.coerce.date()]).optional(),
-    status: z.enum(["ACTIVE", "COMPLETED", "ARCHIVED"]).optional(),
-});
+export const createSavingsGoalSchema = fields.partial({ deadline: true });
+
+export const updateSavingsGoalSchema = fields
+    .extend({
+        deadline: calendarDate.nullable(),
+        status: z.enum(["ACTIVE", "COMPLETED", "ARCHIVED"]),
+    })
+    .partial();

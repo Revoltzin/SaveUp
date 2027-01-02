@@ -2,6 +2,14 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import AppError from "../errors/AppError";
 import {
+    goalName,
+    isoDay,
+    MAX_GOAL_AMOUNT,
+    MAX_TRANSACTION_AMOUNT,
+    money,
+    transactionDescription,
+} from "../schemas/common";
+import {
     createCategory,
     getCategoryById,
     listCategoriesByUser,
@@ -17,11 +25,7 @@ import { createSavingsGoal } from "../services/savingsGoal.service";
 import { createTransaction } from "../services/transaction.service";
 import { startOfDay, todayInBrazil } from "../utils/date";
 
-// Limites das colunas Decimal(10, 2) e Decimal(12, 2) do schema.
-const MAX_GOAL_AMOUNT = 99_999_999.99;
-const MAX_TRANSACTION_AMOUNT = 9_999_999_999.99;
-
-const isoDate = z.iso.date().describe("Data no formato AAAA-MM-DD");
+const isoDate = isoDay.describe("Data no formato AAAA-MM-DD");
 const period = {
     from: isoDate.optional().describe("Início do período, inclusivo (AAAA-MM-DD)"),
     to: isoDate.optional().describe("Fim do período, inclusivo (AAAA-MM-DD)"),
@@ -168,8 +172,8 @@ export function createMcpServer(userId: string) {
                 "Registra uma receita ou despesa. O tipo é o da categoria escolhida; obtenha o id em list_categories.",
             inputSchema: z.object({
                 categoryId: z.string(),
-                amount: z.number().min(0.01).max(MAX_TRANSACTION_AMOUNT).describe("Valor em reais"),
-                description: z.string().optional(),
+                amount: money(MAX_TRANSACTION_AMOUNT).describe("Valor em reais"),
+                description: transactionDescription.optional(),
                 date: isoDate,
             }),
             annotations: WRITE,
@@ -194,8 +198,8 @@ export function createMcpServer(userId: string) {
             title: "Criar meta",
             description: "Cria uma meta de economia com valor-alvo e prazo opcional.",
             inputSchema: z.object({
-                name: z.string().min(2),
-                targetAmount: z.number().min(0.01).max(MAX_GOAL_AMOUNT),
+                name: goalName,
+                targetAmount: money(MAX_GOAL_AMOUNT),
                 deadline: isoDate.optional(),
             }),
             annotations: WRITE,
@@ -207,6 +211,7 @@ export function createMcpServer(userId: string) {
                     name,
                     targetAmount,
                     deadline: deadline === undefined ? undefined : startOfDay(deadline),
+                    timeZone: "America/Sao_Paulo",
                 }),
             ),
     );
@@ -219,7 +224,7 @@ export function createMcpServer(userId: string) {
                 "Registra um aporte em uma meta existente; obtenha o id em list_goals. Apenas anota o valor, não movimenta dinheiro.",
             inputSchema: z.object({
                 goalId: z.string(),
-                amount: z.number().min(0.01).max(MAX_GOAL_AMOUNT).describe("Valor em reais"),
+                amount: money(MAX_GOAL_AMOUNT).describe("Valor em reais"),
             }),
             annotations: WRITE,
         },

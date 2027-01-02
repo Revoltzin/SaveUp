@@ -16,6 +16,29 @@
 }
 
 @layer base {
+    :root {
+        color-scheme: dark;
+    }
+
+    /* Temas escolhidos no perfil (lib/theme.ts). O verde, acima, é o padrão. */
+    [data-theme="marinho"] {
+        --color-green-deep: #111f36;
+        --color-green-mid: #22406b;
+        --color-green-line: #a3b8d6;
+    }
+
+    [data-theme="bordo"] {
+        --color-green-deep: #2f1219;
+        --color-green-mid: #5a2532;
+        --color-green-line: #d4b896;
+    }
+
+    [data-theme="grafite"] {
+        --color-green-deep: #1a1c1e;
+        --color-green-mid: #3a3f43;
+        --color-green-line: #b9bfc4;
+    }
+
     body {
         background: var(--color-green-deep);
         color: var(--color-ink);
@@ -28,7 +51,7 @@
         color: var(--color-ink);
     }
 
-    /* Mantém o verde quando o navegador preenche os campos sozinho. */
+    /* Mantém a cor do fundo quando o navegador preenche os campos sozinho. */
     input:autofill {
         -webkit-text-fill-color: var(--color-paper);
         caret-color: var(--color-paper);

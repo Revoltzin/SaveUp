@@ -31,6 +31,8 @@ const swaggerSpec = swaggerJSDoc({
                         id: { type: "string", format: "uuid" },
                         name: { type: "string" },
                         email: { type: "string", format: "email" },
+                        hasPassword: { type: "boolean" },
+                        weeklySummary: { type: "boolean" },
                         createdAt: { type: "string", format: "date-time" },
                     },
                 },
@@ -77,6 +79,27 @@ const swaggerSpec = swaggerJSDoc({
                         description: { type: "string", nullable: true },
                         date: { type: "string", format: "date-time" },
                         createdAt: { type: "string", format: "date-time" },
+                    },
+                },
+                Budget: {
+                    type: "object",
+                    properties: {
+                        id: { type: "string", format: "uuid" },
+                        userId: { type: "string", format: "uuid" },
+                        categoryId: { type: "string", format: "uuid" },
+                        amount: { type: "string", example: "800" },
+                        period: { type: "string", enum: ["MONTHLY"] },
+                        createdAt: { type: "string", format: "date-time" },
+                    },
+                },
+                Streak: {
+                    type: "object",
+                    properties: {
+                        current: { type: "integer", example: 3 },
+                        best: { type: "integer", example: 5 },
+                        savedThisMonth: { type: "boolean" },
+                        thisMonth: { type: "string", example: "2027-01" },
+                        months: { type: "array", items: { type: "string", example: "2026-12" } },
                     },
                 },
                 Error: {

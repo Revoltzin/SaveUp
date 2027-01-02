@@ -3,13 +3,18 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { AuthLayout } from "../components/AuthLayout";
 import { primaryButton } from "../components/buttonStyles";
+import { ResendConfirmation } from "../components/ResendConfirmation";
 import { SocialLogin } from "../components/SocialLogin";
 import { TextField } from "../components/TextField";
-import { ApiError, emailError, generalErrorMessage, registerUser } from "../lib/auth";
-
-// Mesmos limites de src/schemas/auth.schema.ts, na API.
-const MIN_PASSWORD = 8;
-const MIN_NAME = 2;
+import { ApiError, generalErrorMessage } from "../lib/api";
+import {
+    emailError,
+    LEAKED_PASSWORD,
+    nameError,
+    newPasswordError,
+    registerUser,
+} from "../lib/auth";
+import { MAX_EMAIL, MIN_PASSWORD } from "../lib/limits";
 
 const title = "font-display text-4xl leading-tight text-balance";
 
@@ -31,16 +36,18 @@ export function SignUp() {
         event.preventDefault();
         const message = emailError(email);
         if (message) return setError({ field: "email", message });
+        if (email.trim().length > MAX_EMAIL) {
+            const message = `O e-mail pode ter no máximo ${MAX_EMAIL} caracteres.`;
+            return setError({ field: "email", message });
+        }
         setError(undefined);
         navigate("?etapa=senha");
     }
 
     function submitPassword(event: FormEvent) {
         event.preventDefault();
-        if (password.length < MIN_PASSWORD) {
-            const message = `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
-            return setError({ field: "password", message });
-        }
+        const message = newPasswordError(password);
+        if (message) return setError({ field: "password", message });
         setError(undefined);
         navigate("?etapa=nome");
     }
@@ -48,28 +55,23 @@ export function SignUp() {
     async function submitName(event: FormEvent) {
         event.preventDefault();
         if (submitting) return;
-        if (name.trim().length < MIN_NAME) {
-            const message = `Informe um nome com pelo menos ${MIN_NAME} letras.`;
-            return setError({ field: "name", message });
-        }
+        const message = nameError(name);
+        if (message) return setError({ field: "name", message });
         setError(undefined);
         setSubmitting(true);
         try {
             await registerUser({ name: name.trim(), email: email.trim(), password });
-            navigate("/entrar", { replace: true, state: { createdEmail: email.trim() } });
+            navigate("/cadastro?etapa=confira", { replace: true });
         } catch (cause) {
-            if (cause instanceof ApiError && cause.status === 409) {
-                setError({
-                    field: "email",
-                    message: "Este e-mail já tem uma conta. Entre ou use outro.",
-                });
-                navigate("/cadastro");
-            } else if (cause instanceof ApiError && cause.fields.includes("email")) {
+            if (cause instanceof ApiError && cause.fields.includes("email")) {
                 setError({
                     field: "email",
                     message: "Este e-mail não foi aceito. Confira e tente de novo.",
                 });
                 navigate("/cadastro");
+            } else if (cause instanceof ApiError && cause.fields.includes("password")) {
+                setError({ field: "password", message: LEAKED_PASSWORD });
+                navigate("/cadastro?etapa=senha");
             } else {
                 setError({ field: "form", message: generalErrorMessage(cause) });
             }
@@ -79,7 +81,8 @@ export function SignUp() {
     }
 
     // Ao recarregar a página os dados somem da memória, então a pessoa recomeça pelo e-mail.
-    const missingData = (step === "senha" && !email) || (step === "nome" && !password);
+    const missingData =
+        (step === "senha" && !email) || ((step === "nome" || step === "confira") && !password);
     if (missingData) return <Navigate to="/cadastro" replace />;
 
     if (step === "senha") {
@@ -157,6 +160,36 @@ export function SignUp() {
                         {submitting ? "Criando conta…" : "Criar conta"}
                     </button>
                 </form>
+            </AuthLayout>
+        );
+    }
+
+    if (step === "confira") {
+        return (
+            <AuthLayout>
+                <div role="status">
+                    <h1 className={title}>Confira seu e-mail</h1>
+                    <p className="mt-3 leading-relaxed text-paper/80">
+                        Se for possível usar{" "}
+                        <span className="font-medium break-words text-paper">{email.trim()}</span>,
+                        você receberá uma mensagem com os próximos passos.
+                    </p>
+                    <p className="mt-3 leading-relaxed text-paper/80">
+                        O link vale por 1 hora. Se não encontrar a mensagem, procure no spam.
+                    </p>
+                </div>
+                <div className="mt-7">
+                    <ResendConfirmation email={email} password={password} />
+                </div>
+                <p className="mt-8 text-center text-paper/75">
+                    Errou o e-mail?{" "}
+                    <Link
+                        to="/cadastro"
+                        className="font-medium text-paper underline decoration-paper/45 underline-offset-4 transition-colors hover:decoration-paper"
+                    >
+                        Corrigir
+                    </Link>
+                </p>
             </AuthLayout>
         );
     }
