@@ -4,6 +4,7 @@ import request from "supertest";
 import app from "./server";
 import env from "../src/config/env";
 import prisma from "../src/lib/prisma";
+import { lastToken, registerAndConfirm } from "./helpers";
 
 const profile = { sub: "google-123", email: "ana@example.com", email_verified: true, name: "Ana" };
 
@@ -81,14 +82,37 @@ describe("GET /auth/google/callback", () => {
     });
 
     it("não assume uma conta com senha que usa o mesmo e-mail", async () => {
-        await request(app)
-            .post("/auth/register")
-            .send({ name: "Outra", email: profile.email, password: "senha12345" });
+        await registerAndConfirm({
+            name: "Outra",
+            email: profile.email,
+            password: "senha12345",
+        });
 
         const { agent, res } = await loginWithGoogle();
 
         expect(res.headers.location).toBe(`${env.WEB_URL}/entrar?erro=conta_existente`);
         expect((await agent.get("/me")).status).toBe(401);
+    });
+
+    it("ignora e descarta um cadastro não confirmado de outra pessoa", async () => {
+        const password = "senha-de-outra-pessoa";
+        await request(app)
+            .post("/auth/register")
+            .send({ name: "Outra", email: profile.email, password });
+        const token = lastToken();
+
+        // O Google pode informar o endereço com maiúsculas.
+        const { agent, res } = await loginWithGoogle({ ...profile, email: "Ana@Example.com" });
+
+        expect(res.headers.location).toBe(`${env.WEB_URL}/inicio`);
+        expect((await agent.get("/me")).body).toMatchObject({ name: "Ana", email: profile.email });
+
+        const login = await request(app)
+            .post("/auth/login")
+            .send({ email: profile.email, password });
+        const confirm = await request(app).post("/auth/confirm").send({ token, password });
+        expect([login.status, confirm.status]).toEqual([401, 400]);
+        expect(await prisma.pendingRegistration.count()).toBe(0);
     });
 
     it.each([
@@ -140,7 +164,7 @@ describe("sessão por cookie", () => {
     it("login com senha abre a sessão e logout encerra", async () => {
         const credentials = { email: "bia@example.com", password: "senha12345" };
         const agent = request.agent(app);
-        await agent.post("/auth/register").send({ name: "Bia", ...credentials });
+        await registerAndConfirm({ name: "Bia", ...credentials });
         await agent.post("/auth/login").send(credentials);
         expect((await agent.get("/me")).status).toBe(200);
 

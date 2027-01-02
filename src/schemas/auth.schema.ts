@@ -1,12 +1,29 @@
 import { z } from "zod";
 
+// O site usa os mesmos limites (web/src/lib/limits.ts).
+const MAX_NAME = 100;
+const MAX_EMAIL = 254;
+// O bcrypt ignora o que passa de 72 bytes. Acentos e emojis ocupam mais de um byte.
+const MAX_PASSWORD_BYTES = 72;
+
 export const registerSchema = z.object({
-    name: z.string().min(2),
-    email: z.string().email(),
-    password: z.string().min(8),
+    name: z.string().trim().min(2).max(MAX_NAME),
+    email: z.string().max(MAX_EMAIL).email().toLowerCase(),
+    password: z
+        .string()
+        .min(8)
+        .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, {
+            message: `Must be at most ${MAX_PASSWORD_BYTES} bytes`,
+        }),
 });
 
+// Sem os limites do cadastro: eles bloqueariam contas criadas antes de existirem.
 export const loginSchema = z.object({
-    email: z.string().email(),
+    email: z.string().email().toLowerCase(),
+    password: z.string().min(1),
+});
+
+export const confirmSchema = z.object({
+    token: z.string().min(1),
     password: z.string().min(1),
 });

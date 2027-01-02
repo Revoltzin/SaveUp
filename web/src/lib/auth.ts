@@ -7,7 +7,17 @@ export interface User {
 }
 
 export function registerUser(input: { name: string; email: string; password: string }) {
-    return post<User>("/auth/register", input);
+    // A resposta é a mesma, exista ou não uma conta: os próximos passos vão por e-mail.
+    return post<unknown>("/auth/register", input);
+}
+
+/** Cria a conta e abre a sessão. Exige a senha do cadastro, além do link. */
+export function confirmEmail(input: { token: string; password: string }) {
+    return post<null>("/auth/confirm", input);
+}
+
+export function resendConfirmation(input: { email: string; password: string }) {
+    return post<unknown>("/auth/confirm/resend", input);
 }
 
 export function loginUser(input: { email: string; password: string }) {

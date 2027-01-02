@@ -21,6 +21,20 @@ model User {
   budgets      Budget[]
 }
 
+/// Cadastro à espera da confirmação do e-mail. Só vira User quando a pessoa abre o link, então não
+/// reserva o endereço: pode haver vários para o mesmo e-mail.
+model PendingRegistration {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  password  String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
 model SavingsGoal {
   id            String         @id @default(uuid())
   userId        String

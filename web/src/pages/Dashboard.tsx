@@ -8,6 +8,7 @@ import { ContributionDialog, GoalFormDialog } from "../components/GoalDialogs";
 import { GoalRow } from "../components/GoalRow";
 import { LoadError, Notice } from "../components/feedback";
 import { ProgressSeal } from "../components/ProgressSeal";
+import { Reminders } from "../components/Reminders";
 import { Rosette } from "../components/Rosette";
 import { StreakSummary } from "../components/StreakSummary";
 import { listGoals, percent, type Goal } from "../lib/goals";
@@ -51,10 +52,15 @@ export function Dashboard() {
                     {goals.data && goals.data.length > 0 && (
                         <>
                             <Summary goals={goals.data} />
+                            <Reminders goals={goals.data} onContribute={openDialog} />
                             {streak.data && <StreakSummary streak={streak.data} />}
                             <section aria-labelledby="metas" className="mt-14">
                                 <div className="flex flex-wrap items-center justify-between gap-4 pb-7">
-                                    <h2 id="metas" className="font-display text-4xl">
+                                    <h2
+                                        id="metas"
+                                        tabIndex={-1}
+                                        className="font-display text-4xl outline-none"
+                                    >
                                         Suas metas
                                     </h2>
                                     <button

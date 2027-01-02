@@ -11,6 +11,11 @@ interface Env {
     WEB_URL: string;
     GOOGLE_CLIENT_ID: string;
     GOOGLE_CLIENT_SECRET: string;
+    SMTP_HOST: string;
+    SMTP_PORT: number;
+    SMTP_USER: string;
+    SMTP_PASSWORD: string;
+    EMAIL_FROM: string;
 }
 
 function getEnvVar(key: string): string {
@@ -25,6 +30,9 @@ function getEnvVar(key: string): string {
 }
 
 const isProduction = process.env.NODE_ENV === "production";
+
+// Sem e-mail ninguém consegue criar conta, então em produção ele é obrigatório.
+const smtpVar = (key: string) => (isProduction ? getEnvVar(key) : (process.env[key] ?? ""));
 
 const env: Env = {
     JWT_SECRET: getEnvVar("JWT_SECRET"),
@@ -41,6 +49,11 @@ const env: Env = {
     ).replace(/\/+$/, ""),
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    SMTP_HOST: smtpVar("SMTP_HOST"),
+    SMTP_PORT: Number(process.env.SMTP_PORT) || 465,
+    SMTP_USER: smtpVar("SMTP_USER"),
+    SMTP_PASSWORD: smtpVar("SMTP_PASSWORD"),
+    EMAIL_FROM: process.env.EMAIL_FROM || process.env.SMTP_USER || "saveup@localhost",
 };
 
 if (isProduction && env.JWT_SECRET.length < 32) {

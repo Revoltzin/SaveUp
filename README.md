@@ -52,6 +52,9 @@ Por cima dessa base há um **assistente financeiro de IA**, que consulta os dado
 Segurança foi tratada como requisito desde o início, não como reboco:
 
 - **Senhas** nunca armazenadas em texto puro — hash com `bcrypt` (12 salt rounds)
+- **Senhas comuns ou vazadas** recusadas no cadastro com a API [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords). Só os 5 primeiros caracteres do hash SHA-1 são enviados; se o serviço não responder em 2 s, o cadastro segue sem essa checagem
+- **Confirmação de e-mail**: a conta só é criada quando a pessoa abre o link recebido (1 hora, uso único, só o hash fica no banco) e digita a senha do cadastro. Até lá o pedido fica em `PendingRegistration`, sem reservar o e-mail
+- **Sem enumeração de contas**: cadastro e reenvio do link respondem igual, exista ou não a conta; quem já tem conta é avisado por e-mail
 - **JWT** assinado com segredo forte, expiração de 1h, payload mínimo (`{ sub: userId }`)
 - **Validação de entrada** via Zod em todo endpoint que recebe body — bloqueia mass assignment por padrão
 - **Proteção contra IDOR**: todo recurso (`SavingsGoal`, `Contribution`) valida posse do usuário antes de qualquer leitura/escrita. Tentar acessar um recurso de outro usuário retorna `404` genérico — nunca revela que o recurso existe
@@ -69,6 +72,7 @@ Todos os models do domínio financeiro têm endpoints expostos:
 | Model | Status da API | Descrição |
 |---|---|---|
 | `User` | ✅ Exposto | Conta do usuário |
+| `PendingRegistration` | Interno | Cadastro à espera da confirmação do e-mail |
 | `SavingsGoal` | ✅ Exposto | Meta de economia (valor-alvo, prazo, status) |
 | `Contribution` | ✅ Exposto | Aporte feito em direção a uma meta |
 | `Category` | ✅ Exposto | Categoria de transação (receita/despesa) |
@@ -87,7 +91,9 @@ Valores monetários são sempre `Decimal`, nunca `Float` — evitando erros de a
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `POST` | `/auth/register` | Cria uma conta |
+| `POST` | `/auth/register` | Inicia o cadastro e envia o link de confirmação |
+| `POST` | `/auth/confirm` | Confirma o e-mail, cria a conta e abre a sessão |
+| `POST` | `/auth/confirm/resend` | Envia um novo link |
 | `POST` | `/auth/login` | Autentica e abre a sessão em um cookie httpOnly |
 | `GET` | `/auth/google` | Inicia o login com Google (abrir no navegador) |
 | `POST` | `/auth/logout` | Encerra a sessão do navegador |
@@ -213,20 +219,8 @@ npm install
 # 2. Suba o banco de dados
 docker compose up -d
 
-# 3. Configure as variáveis de ambiente (crie um .env na raiz)
-PORT=3000
-DATABASE_URL="postgresql://rachadinha:rachadinha@localhost:5432/rachadinha?schema=public"
-JWT_SECRET="troque-por-um-valor-aleatorio-forte"
-NODE_ENV=development
-# Agente de IA (opcional: sem credencial, só /agent/chat responde 503)
-# ant auth login   # ou defina ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-ANTHROPIC_API_KEY="sua-chave"
-AGENT_MODEL=claude-opus-5-6
-# Login com Google (opcional). URI de redirecionamento no Google Cloud:
-# http://localhost:5173/api/auth/google/callback
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-WEB_URL=http://localhost:5173
+# 3. Configure as variáveis de ambiente (cada uma está explicada no arquivo)
+cp .env.example .env
 
 # 4. Gere o Prisma Client e rode as migrations
 npx prisma generate
@@ -237,6 +231,8 @@ npm run dev
 ```
 
 O servidor sobe em `http://localhost:3000`. `GET /health` confirma que está no ar.
+
+Sem `SMTP_HOST`, nenhum e-mail é enviado em desenvolvimento: o link de confirmação aparece no terminal da API.
 
 ### Testes
 
@@ -266,6 +262,8 @@ A imagem aplica as migrations pendentes ao iniciar. Variáveis da hospedagem:
 | `WEB_URL` | Endereço público do site, como `https://saveup.exemplo.com` |
 | `TRUST_PROXY` | Quantos proxies ficam na frente do servidor (em geral, `1`) |
 | `PORT` | Porta HTTP (padrão `3000`); muitas hospedagens definem sozinhas |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Envio dos e-mails de cadastro. No Gmail: `smtp.gmail.com`, o endereço e uma [senha de app](https://myaccount.google.com/apppasswords) |
+| `SMTP_PORT`, `EMAIL_FROM` | Opcionais: porta (padrão `465`) e remetente (padrão `SMTP_USER`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcionais. Cadastre no Google o redirecionamento `<WEB_URL>/api/auth/google/callback` |
 | `ANTHROPIC_API_KEY` | Opcional, para o assistente de IA |
 
