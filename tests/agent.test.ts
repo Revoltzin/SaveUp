@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 import { createCategory, createTransaction, createUserAndLogin } from "./helpers";
 
 // Um servidor local faz o papel da API da Anthropic: o SDK, o loop do agente e o
@@ -48,8 +48,8 @@ beforeAll(async () => {
             );
         });
     });
-    await new Promise<void>((resolve) => fakeApi.listen(0, () => resolve()));
-    process.env.ANTHROPIC_BASE_URL = `http://localhost:${(fakeApi.address() as AddressInfo).port}`;
+    await new Promise<void>((resolve) => fakeApi.listen(0, "127.0.0.1", resolve));
+    process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${(fakeApi.address() as AddressInfo).port}`;
     process.env.ANTHROPIC_API_KEY = "test-key";
 });
 

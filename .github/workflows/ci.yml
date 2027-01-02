@@ -1,0 +1,65 @@
+name: CI
+
+on:
+    push:
+        branches: [main, develop]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    api:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        services:
+            postgres:
+                image: postgres:16
+                env:
+                    POSTGRES_USER: rachadinha
+                    POSTGRES_PASSWORD: rachadinha
+                    POSTGRES_DB: saveup_test
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U rachadinha -d saveup_test"
+                    --health-interval 2s
+                    --health-retries 15
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: cp .env.test.example .env.test && cp .env.test.example .env
+            - run: npm ci
+            - run: npx prisma generate
+            - run: npx eslint src tests
+            - run: npx tsc --noEmit
+            - run: npm test
+
+    web:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: web/package-lock.json
+            - run: npm ci
+              working-directory: web
+            - run: npm run build
+              working-directory: web
+
+    image:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v7
+            - run: docker build -t saveup .

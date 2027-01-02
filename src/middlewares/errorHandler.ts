@@ -3,8 +3,6 @@ import { ZodError } from "zod";
 import AppError from "../errors/AppError";
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
-    console.log(err);
-
     if (err instanceof ZodError) {
         return res.status(400).json({
             message: "Validation error",
@@ -17,5 +15,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 
     if (err instanceof AppError) return res.status(err.statusCode).json({ message: err.message });
 
+    // Erros do Express ao ler a requisição, como JSON inválido (400) ou grande demais (413).
+    if (err instanceof Error && "status" in err && "expose" in err && err.expose === true) {
+        return res.status(Number(err.status)).json({ message: err.message });
+    }
+
+    console.error(err);
     res.status(500).json({ message: "Internal Server Error" });
 }

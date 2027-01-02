@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { create, list } from "../controllers/contribution.controller";
+import { create, list, remove } from "../controllers/contribution.controller";
 import { authJwt } from "../middlewares/authMiddleware";
 
 const contributionRoutes = Router({ mergeParams: true });
@@ -82,5 +82,35 @@ contributionRoutes.post("/", authJwt, create);
  *               $ref: '#/components/schemas/Error'
  */
 contributionRoutes.get("/", authJwt, list);
+
+/**
+ * @openapi
+ * /goals/{id}/contributions/{contributionId}:
+ *   delete:
+ *     tags: [Contribution]
+ *     summary: Remove um aporte de uma meta
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *         description: Id da meta (SavingsGoal)
+ *       - in: path
+ *         name: contributionId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       204:
+ *         description: Aporte removido
+ *       401:
+ *         description: Não autenticado
+ *       404:
+ *         description: Aporte não encontrado nesta meta ou não pertence ao usuário
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+contributionRoutes.delete("/:contributionId", authJwt, remove);
 
 export default contributionRoutes;

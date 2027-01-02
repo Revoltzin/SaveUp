@@ -1,5 +1,12 @@
 import { Router } from "express";
-import { create, list, getById, update, remove } from "../controllers/category.controller";
+import {
+    create,
+    list,
+    getById,
+    update,
+    remove,
+    createDefaults,
+} from "../controllers/category.controller";
 import { authJwt } from "../middlewares/authMiddleware";
 
 const categoryRoutes = Router();
@@ -43,6 +50,26 @@ const categoryRoutes = Router();
  *         description: Não autenticado
  */
 categoryRoutes.post("/", authJwt, create);
+
+/**
+ * @openapi
+ * /categories/defaults:
+ *   post:
+ *     tags: [Category]
+ *     summary: Cria as categorias iniciais, se o usuário ainda não tiver nenhuma
+ *     responses:
+ *       200:
+ *         description: Todas as categorias do usuário
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Não autenticado
+ */
+categoryRoutes.post("/defaults", authJwt, createDefaults);
 
 /**
  * @openapi

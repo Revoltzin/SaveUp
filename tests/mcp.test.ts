@@ -1,21 +1,14 @@
-import { afterAll, beforeAll, describe, it, expect } from "vitest";
-import type { Server } from "node:http";
+import { beforeAll, describe, it, expect } from "vitest";
 import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import app from "../src/app";
+import app from "./server";
 import { createCategory, createGoal, createTransaction, createUserAndLogin } from "./helpers";
 
-let httpServer: Server;
 let url: URL;
 
-beforeAll(async () => {
-    await new Promise<void>((resolve) => (httpServer = app.listen(0, () => resolve())));
-    url = new URL(`http://localhost:${(httpServer.address() as AddressInfo).port}/mcp`);
-});
-
-afterAll(() => {
-    httpServer.close();
+beforeAll(() => {
+    url = new URL(`http://127.0.0.1:${(app.address() as AddressInfo).port}/mcp`);
 });
 
 async function connect(token: string) {

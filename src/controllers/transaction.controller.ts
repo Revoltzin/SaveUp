@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
-import { createTransactionSchema, updateTransactionSchema } from "../schemas/transaction.schema";
+import {
+    createTransactionSchema,
+    listTransactionsQuerySchema,
+    updateTransactionSchema,
+} from "../schemas/transaction.schema";
 import {
     createTransaction,
     listTransactionsByUser,
@@ -15,7 +19,14 @@ export async function create(req: Request, res: Response) {
 
     const { categoryId, amount, type, description, date } = createTransactionSchema.parse(req.body);
 
-    const transaction = await createTransaction({ userId, categoryId, amount, type, description, date });
+    const transaction = await createTransaction({
+        userId,
+        categoryId,
+        amount,
+        type,
+        description,
+        date,
+    });
 
     res.status(201).json(transaction);
 }
@@ -24,7 +35,9 @@ export async function list(req: Request, res: Response) {
     const userId = req.user?.sub;
     if (!userId) throw new AppError(401, "Not authenticated");
 
-    const transactions = await listTransactionsByUser(userId);
+    const { month } = listTransactionsQuerySchema.parse(req.query);
+
+    const transactions = await listTransactionsByUser(userId, month);
 
     res.status(200).json(transactions);
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import app from "../src/app";
+import app from "./server";
 import { createUserAndLogin, createCategory } from "./helpers";
 
 describe("Ciclo de vida completo de uma Category", () => {
@@ -15,7 +15,9 @@ describe("Ciclo de vida completo de uma Category", () => {
         expect(createRes.status).toBe(201);
         const categoryId = createRes.body.id as string;
 
-        const listRes = await request(app).get("/categories").set("Authorization", `Bearer ${token}`);
+        const listRes = await request(app)
+            .get("/categories")
+            .set("Authorization", `Bearer ${token}`);
         expect(listRes.status).toBe(200);
         expect(listRes.body).toHaveLength(1);
 
@@ -91,5 +93,33 @@ describe("Proteção contra IDOR entre usuários (Category)", () => {
             .set("Authorization", `Bearer ${tokenB}`);
 
         expect(res.status).toBe(404);
+    });
+});
+
+describe("POST /categories/defaults", () => {
+    function createDefaults(token: string) {
+        return request(app).post("/categories/defaults").set("Authorization", `Bearer ${token}`);
+    }
+
+    it("cria receitas e despesas uma única vez, mesmo com chamadas simultâneas", async () => {
+        const token = await createUserAndLogin("user@example.com");
+
+        await Promise.all([createDefaults(token), createDefaults(token), createDefaults(token)]);
+        const res = await createDefaults(token);
+
+        expect(res.status).toBe(200);
+        const names = res.body.map((category: { name: string }) => category.name);
+        expect(new Set(names).size).toBe(names.length);
+        const types = res.body.map((category: { type: string }) => category.type);
+        expect(new Set(types)).toEqual(new Set(["INCOME", "EXPENSE"]));
+    });
+
+    it("não mexe nas categorias de quem já tem alguma", async () => {
+        const token = await createUserAndLogin("user@example.com");
+        await createCategory(token, { name: "Viagens" });
+
+        const res = await createDefaults(token);
+
+        expect(res.body.map((category: { name: string }) => category.name)).toEqual(["Viagens"]);
     });
 });
